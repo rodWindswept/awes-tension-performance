@@ -1,0 +1,34 @@
+{
+  "stage": 2,
+  "generated_utc": "2026-12-02T17:27:18.964946+00:00",
+  "git_rev": "ffc7765",
+  "script": "models/validate_stage2.py",
+  "outputs": [
+    "data/stage2_yoyo_benchmarks.csv",
+    "data/stage2_yoyo_tension_envelope.csv",
+    "data/stage2_lifter_elevation_tradeoff.csv",
+    "data/stage2_lifter_parity_summary.csv"
+  ],
+  "aep_yoyo_rayleigh_MWh": {
+    "kitepower_falcon": {
+      "aep_vmean_6_MWh": 337.6,
+      "aep_vmean_8_MWh": 457.9,
+      "aep_vmean_10_MWh": 513.3
+    },
+    "skysails_pn14": {
+      "aep_vmean_6_MWh": 369.6,
+      "aep_vmean_8_MWh": 603.4,
+      "aep_vmean_10_MWh": 757.8
+    },
+    "ampyx_ap3": {
+      "aep_vmean_6_MWh": 224.4,
+      "aep_vmean_8_MWh": 422.0,
+      "aep_vmean_10_MWh": 580.0
+    },
+    "alphanemo_carousel_30kn": {
+      "aep_vmean_6_MWh": 300.4,
+      "aep_vmean_8_MWh": 486.0,
+      "aep_vmean_10_MWh": 618.4
+    }
+  }
+}
