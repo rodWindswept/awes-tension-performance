@@ -1,4 +1,49 @@
-# Stage 3 Status — KTD.jl ODE Campaign v1
+# Stage 3 Status — KTD.jl ODE Campaign
+
+## v2 (2026-12-03, engine `b515c3ac`)
+
+- **Engine:** KiteTurbineDynamics.jl `stage3-lifter-scale` branch at `b515c3ac`
+  (all five Stage 3 fixes + acceptance re-points; every CSV row stamps `ktd_git=b515c3ac`)
+- **Script:** unchanged (`run_stage3_ktd_campaign.jl`, same workarounds)
+- **Gates:** fast suite 4463/4463; all eight acceptance tests PASS
+
+**41 ODE rows: 24 PASS, 17 failed** (v1: 12 PASS).
+
+| Suite | v1 | v2 | Δ |
+|---|---|---|---|
+| A (5 kW anchor, 3 rows) | 3/3 | 3/3 | P holds ≤ 0.1 % |
+| B (ladder + hardware, 12 rows) | 1/12 | 1/12 | `falcon_34.3kN_v8` PASS (was ROPE_BROKEN); 4 hardware rows now honest TETHER_LOW_FOS (physical tether FoS 0.85–1.34); **`ladder_1.5kN_v11` PASS→ROPE_BROKEN — regression under diagnosis**; 4–200 kN ladder rows still ROPE_BROKEN |
+| C1 (Falcon coupled sweep, 11 rows) | 2/11 | **10/11** | only th72.5 fails: RING_LOW_FOS |
+| C2 (Falcon const-T sweep, 6 rows) | 0/6 | **4/6** | th50 RING_LOW_FOS; th70 ROPE_BROKEN (steepest-elevation collapse, 1.05 MN peak) |
+| C3 (5 kW elevation sweep, 6 rows) | 6/6 | 6/6 | P holds ≤ 0.15 % |
+| D (coaxial stack, 3 rows) | 0/3 | 0/3 | 3-rotor upgraded ROPE_BROKEN→TETHER_LOW_FOS (flies, 48.8 kW ODE, tether-limited); 1-rotor tether-limited both runs; 2-rotor still slack-collapses |
+
+**What the five fixes did:**
+
+1. `tether_swl(d)` — Gate 4 and the dashboards read the diameter-scaled SWL.
+2. Sizer reads `elevation_angle`/`lifter_elevation` from params.
+3. Lift-chain stiffness, bridle and back-line tension and the back-anchor offset
+   scale with the sized lifter's design tension (ratio-1 at the 5 kW anchor).
+4. `BEM.cp_ode(n, λ)` — the ODE flies the Call 7 n-surface.
+5. Stacked rotors fly the disc model with the `cos(bank)^2.65` power derate.
+
+**The regression pair held:** Suite A ΔP ≤ 0.1 %, Suite C3 ΔP ≤ 0.15 %
+(bit-stable machines — the lifter-scale laws are ratio-1 at the anchor).
+
+**Remaining open items (v3 candidates):**
+
+- `ladder_1.5kN_v11` regression (PASS→ROPE_BROKEN): the 34 m machine's
+  operating point moved under the scaled anchor law (sizer prediction
+  13.78 → 7.47 kW); the ODE window then broke a line at 49.75 kN peak.
+- 2-rotor coaxial stack still slack-collapses (Suite D `stack_2rot`).
+- C1 th72.5 / C2 th50 RING_LOW_FOS: ring-beam FoS dips below target at one
+  coupled-sweep angle each (script-side ring up-sizing exists but did not
+  catch these rows).
+- The 4–200 kN ladder rows and the steepest-elevation C2 row break
+  dynamically; the hardware rows are tether-limited (physical FoS < 1) —
+  the tether diameter does not scale with the 34–60 kN tension targets.
+
+## v1 (2026-12-03, engine `eb2dbd5c`) — instrument-floor record
 
 - **Date:** 2026-12-03
 - **Engine:** KiteTurbineDynamics.jl at `eb2dbd5c` (unmodified; every CSV row stamps `ktd_git=eb2dbd5c`)
