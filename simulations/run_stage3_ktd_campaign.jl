@@ -226,7 +226,12 @@ function run_ktd_case(
     w_cap = v_tip_cap / max(R_main, 0.5)
     w_target = min(w_tsr, w_cap)
     lam_op = w_target * R_main / max(v_eff, 0.5)
-    cp_est = cp_at_tsr(lam_op) * cosd(elev_deg)^2.65 * cosd(hub_rotor.bank_angle_deg)^2.65
+    # WP4 fix (2026-12-04): size k_mppt on the SAME blade-count surface the ODE
+    # flies.  The ODE reads BEM.cp_ode (Call 7 n-surface, KTD 8537a254), so the
+    # bare cp_at_tsr anchor under-sizes k for n != 3 (rows n >= 6 go negative at
+    # high lambda — the over-solidity brake).  cp_bem is the sizing read with the
+    # clamps; at n = 3 it is cp_at_tsr exactly, so the 5 kW anchor is unchanged.
+    cp_est = safe_cp_bem(n_lines_int, lam_op) * cosd(elev_deg)^2.65 * cosd(hub_rotor.bank_angle_deg)^2.65
     P_est = 0.5 * p.rho * v_eff^3 * A_main * cp_est
     k_auto = (0.88 * P_est) / max(w_target^3, 1e-6)
     k_mp = k_mppt_override === nothing ? k_auto : k_mppt_override
@@ -347,8 +352,13 @@ function run_ktd_case(
 
         cp_ode_val = cp_at_tsr(fr.tsr)
         cp_bem_val = safe_cp_bem(n_lines_int, fr.tsr)
-        bem_ratio = cp_ode_val > 1e-6 ? (cp_bem_val / cp_ode_val) : 1.0
-        P_bem_mech = P_ode_mech * bem_ratio
+        # WP4 fix (2026-12-04): remove the double-counted blade-count derate.
+        # P_ode_mech already flies BEM.cp_ode (the Call 7 n-surface, KTD
+        # 8537a254), so scaling it by cp_bem/cp_at_tsr applied the surface a
+        # SECOND time for n != 3 (e.g. the 6-line Falcon rows).  The adjusted
+        # columns now mirror the ODE power exactly; cp_bem stays as a diagnostic
+        # column.
+        P_bem_mech = P_ode_mech
 
         P_ode_elec = P_ode_mech * ETA_DT_MODE_B_RATED
         P_bem_elec = P_bem_mech * ETA_DT_MODE_B_RATED
