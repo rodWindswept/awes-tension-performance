@@ -100,3 +100,43 @@ and usable for the 5 kW anchor rows (Suites A and C3). The lifter-scale rows req
 KTD.jl fixes above; the campaign will be re-run against the fixed engine and the CSVs
 re-stamped with the new git hash. See the refactor-session handoff at
 `/mnt/Windswept Energy/_hermes_brain/SESSIONS/2026-12-03-ktd-stage3-refactor-handoff.md`.
+
+## v3 (2026-12-04, engine `d13ea4c9`)
+
+- **Engine:** KiteTurbineDynamics.jl `stage3-lifter-scale` at `d13ea4c9` — the A1
+  synthetic-tilt retirement (one canonical shaft-normal ring plane), the Bug B kite-pos
+  snap, and the re-sized 5 kW seed (`14ca0a2d` + `d13ea4c9`); every CSV row stamps
+  `ktd_git=d13ea4c9`.
+- **Script:** `0c32dd7` — k_auto sized from `safe_cp_bem(n, λ)` (the Call 7 n-surface
+  sizing read; the ODE flies `BEM.cp_ode`), and the post-hoc
+  `bem_ratio = cp_bem/cp_at_tsr` power adjustment REMOVED (it applied the blade-count
+  surface a second time for n ≠ 3).  `P_bem_adj` now mirrors `P_ode` exactly.
+- **Gates:** fast suite 4491/4491; acceptance 9/9.
+
+**41 ODE rows: 41/41 PASS** (v2: 24/41, v1: 12/41).
+
+| Suite | v2 | v3 |
+|---|---|---|
+| A (5 kW anchor, 3 rows) | 3/3 | 3/3 (P ≤ 4.5 kW, ΔP ≤ 0.15 %) |
+| B (ladder + hardware, 12 rows) | 1/12 | **12/12** — the v2 `ladder_1.5kN_v11` ROPE_BROKEN regression is gone (P 14.68 kW, FoSr 15.94, T_max 1887 N) |
+| C1 (Falcon coupled sweep, 11 rows) | 10/11 | **11/11** — th72.5 no longer RING_LOW_FOS (FoSr 2.66, marginal) |
+| C2 (Falcon const-T sweep, 6 rows) | 4/6 | **6/6** — th50/th70 failures gone |
+| C3 (5 kW elevation sweep, 6 rows) | 6/6 | 6/6 |
+| D (coaxial stack, 3 rows) | 0/3 | **3/3** — stack_3rot flies clean (P 36.95 kW, FoSr 10.40, n_slack 0) |
+
+**What changed the picture.** The A1 tilt retirement removed the synthetic plane rotation
+whose closed-loop gain diverged above `R_hub = 6.01 m`: the lift-chain slack collapses
+(17 failed rows in v2) are gone, and the Falcon snatch loads dropped from 55.3 kN (tilt era)
+to 14–18 kN.  The k_mppt n-surface sizing lands the Falcon rows at the correct operating
+point instead of the over-solidity brake.
+
+**Honest residual — the next defect.** The Falcon C1/C2 rows still fly with SUSTAINED
+slack segments at the operating point (n_slack 8–52 across the elevation sweeps) even
+though every row passes and nothing snatches.  Per the tension-only ruling this is the
+defect, not a resting state — it is the motivation for the approved
+`ActiveWinchBackline` work (WP3, `docs/plans/2026-12-04-active-winching-backline-proposal.md`
+in KTD.jl) and the lift-line-efficiency session this closeout was staged for.  The 5 kW
+anchor, ladder and stack rows read n_slack = 0.
+
+**What v3 is NOT yet.** The winch-controlled architecture (one uniform back-line model
+from 5 kW to 200 kN) is the next campaign, after the WP3 implementation lands.
