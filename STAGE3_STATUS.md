@@ -1,5 +1,39 @@
 # Stage 3 Status — KTD.jl ODE Campaign
 
+## v4 (2026-12-05, engine `9b18eefe`) — 41/41 PASS, three shifts diagnosed and fixed
+
+- **Engine:** KiteTurbineDynamics.jl `master` at `b1212907` (merge of
+  `stage3-lifter-scale` `9b18eefe`); every CSV row stamps `ktd_git=9b18eefe`.
+- **Script:** `run_stage3_ktd_campaign.jl` (uniform `ActiveWinchBackline` architecture
+  5 kW → 200 kN). CSVs committed on `main` at `bf72633`.
+
+**41 ODE rows: 41/41 PASS** across Suites A/B 15/15, C 23/23, D 3/3 — the winch
+architecture holds the whole ladder with no rope breaks.
+
+The v3→v4 comparison showed three shifts; a three-point diagnostic measured all
+three (details in KTD.jl `DECISIONS.md [2026-12-05]` and
+`handovers/handover-2026-12-05-stage3-v4-diagnosis-and-fixes.md`):
+
+1. **Power 11–22 % lower at 20–200 kN** — rotating top-hub bridle drag: the
+   `d_ref·√s` lift-chain diameter law scaled the 2 mm handling reference into
+   18.2 mm (Falcon) / 43.9 mm (200 kN) bridles (shaft tethers: 5.5 / 12 mm).
+   Strength-sized bridles recover the power (−1.6 % / −4.7 % vs v3 residual).
+2. **Mid-rungs settled 2.3–4.0° lower; `ladder_1.5kN_v11` ring factor of safety
+   15.94 → 3.34** — the settle drum regulated to the design constant (1,154 N vs a
+   692 N settled balance) and reeled in ~2 m; then `beta_target` (sky anchor 28.1°)
+   mismatched `beta_live` (hub 25.1°) and bled `T_set` down. `beta_target = hub`
+   recovers the ring factor of safety to 7.42.
+3. **Residual slack on Falcon elevation rows** — rotating sag in the ground bay from
+   the Suite C heavy fixed tether at low wind / steep lift elevation; no permanently
+   slack segment anywhere (`always = 0`).
+
+**Fixes landed 2026-12-05** (on top of `b1212907`): strength-sized lift-chain
+diameters (per-leg FoS-2 HMPE, ratio-1 at the anchor), `beta_target = hub ring`,
+and a pre-settle winch handoff (drum live, regulating to the measured balance).
+Campaign v5 re-stamps the affected rows on the corrected engine; the Falcon 34.3 kN
+and PN-14 60 kN Mode B optimisation sweep (multi-rotor / smaller-blade /
+higher-blade-count) runs next — see `STAGE4_PLAN.md`.
+
 ## v2 (2026-12-03, engine `b515c3ac`)
 
 - **Engine:** KiteTurbineDynamics.jl `stage3-lifter-scale` branch at `b515c3ac`

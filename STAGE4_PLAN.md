@@ -1,0 +1,85 @@
+# Stage 4 Plan — Mode B optimisation sweep at Falcon 34.3 kN and PN-14 60 kN
+
+Status: **planned, approved by Rod 2026-12-05.** Runs on the corrected engine
+(KiteTurbineDynamics.jl `master` after the three active-winch fixes —
+see `DECISIONS.md [2026-12-05]` and the handover in `handovers/`).
+
+## Why
+
+Cubic mass scaling handicaps large single-rotor Mode B machines against
+optimised Yo-Yo benchmarks: one big rotor means heavy rings and heavy blades
+per unit swept area. Before the Stage 4–6 cross-mode comparison
+(`METHODOLOGY.md`), Mode B gets the same courtesy Yo-Yo receives: a targeted
+optimisation pass at the two large-scale comparison points, exploring
+**higher rotor counts, smaller blades, and higher blade counts** on stacks
+with more rotors.
+
+## The two target points
+
+| Point | Tension | Tether | Wind | Source |
+|---|---|---|---|---|
+| Falcon 34.3 kN | `T_lift = 34,335 N` | 95 m | 10 m/s | Suite B `hw_falcon_34.3kN_v10` |
+| PN-14 60 kN | `T_lift = 60,000 N` | 125 m | 10 m/s | Suite B PN-14 row |
+
+## Sweep axes (per point)
+
+Starting genome: the Suite B Falcon seed `X_FALCON = [14.5, 3.6, 2.0, 6.0,
+-0.3, 1.0, 8.0, 12.0, 0.72, 0.5]` (and the PN-14 analogue), then:
+
+1. **Rotor count** 1, 2, 3, 4 stacked rotors (the Suite D coaxial path),
+   holding total swept area near constant as the count rises.
+2. **Blade radius** scaled 0.5×–1.0× of the single-rotor seed (smaller blades,
+   more of them).
+3. **Blade count per rotor** 6–12 (x[6] genome slot) and **line count** 4, 6, 8
+   (x[4] genome slot) — the k_mppt sizing stays on `safe_cp_bem(n, λ)`, the
+   ODE flies `BEM.cp_ode`; never double-apply the blade-count surface.
+4. Ring sizing: `upgrade_beam_sizing_for_tension` at `fos_design = 3.25`
+   (script-side, unchanged from the v4 campaign).
+5. Lift device: `StackedLifterParams` at constant tension per point, elevation
+   per the Suite B convention (Falcon 65°, PN-14 65°).
+
+Grid: 4 rotor counts × 3 blade-radius scales × 3 line counts = 36 rows per
+point, plus the 3 blade-count variations on the best cell of each rotor count
+(+9). ~45 rows/point, ~90 rows total. Each row = one ODE case (~2–4 min) —
+run in parallel over cores, overnight-class job. If the early rows show a
+degenerate attractor, kill the sweep (Rod: never burn compute on garbage).
+
+## Metrics and gates (same as Stage 3 v4)
+
+- `P_ground` (mechanical, generator shaft) and `P_ground / T_op` (specific
+  power per unit operating tension — the paper's headline metric).
+- `n_slack == 0` at the operating point (tension-only law).
+- Ring factor of safety `FoS_ring ≥ 2.5`; tether physical FoS ≥ 1.0 at peak.
+- CSV provenance per row: `ktd_git` hash + physics-era + geometry fingerprint
+  (the standing rule — bit-identical reproduction).
+
+## Runner mechanics
+
+- Script: `simulations/run_stage4_mode_b_sweep.jl` (to write; reuse the
+  `run_stage3_ktd_campaign.jl` build helpers — `design_from_vector_v10`,
+  `build_case`, `upgrade_beam_sizing_for_tension`, `safe_cp_bem`).
+- Launch: `DISPLAY=:77` + `scripts/ktd-julia` on the desktop,
+  `terminal(background=true, notify=true)`; **dry-run pass first** (build all
+  rows, write fingerprint headers, exit) — never a live sweep without it.
+- Output: `data/stage4_mode_b_sweep_falcon.csv`, `..._pn14.csv`, committed on
+  `main` when green.
+- Winner selection: per point, best `P_ground/T_op` among rows with all gates
+  green; that winner becomes the Mode B representative for Stages 5–6.
+
+## Daisy mast-test point (Rod, 2026-12-05)
+
+The 2020-04-29 mast-mount trial logs a **PTO tension channel on the ground
+station** (`Ten-g`, 2,938–108,118 g, mean ≈ 720 N) in
+`~/Documents/kites/Test Data/2020 April 29 Mast Mount 6 rotor test/29April all
+data.csv` — extend `parse_april29.py` (KTD.jl `scripts/report/`) to carry it
+with the correct PTO label. Placement in the 100–500 N low-tension anchor
+table: the mean sits above the bracket — Rod decides whether it fits as the
+mast-test row (the mast arrangement held the lifter-side tension fixed; the
+PTO channel is the machine-side tension).
+
+## Then Stages 5–6 (per METHODOLOGY.md)
+
+1. Cross-mode sweep (Mode A Yo-Yo vs Mode B TRPT) across the full 100 N–200 kN
+   ladder and four hardware lineages.
+2. Sensitivity audit + Weibull annual energy production.
+3. `figures/` (8 planned figures, METHODOLOGY.md §figures) and `paper/`.

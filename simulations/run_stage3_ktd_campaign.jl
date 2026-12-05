@@ -654,4 +654,8 @@ function main()
     println("\n=== Stage 3 KTD.jl Campaign Complete ===")
 end
 
-main()
+# Guarded so the sweep runner (run_stage4_mode_b_sweep.jl) can include this
+# file for its PROVEN helpers without re-running the Stage 3 campaign.
+if abspath(PROGRAM_FILE) == @__FILE__
+    main()
+end
