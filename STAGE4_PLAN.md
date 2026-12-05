@@ -97,6 +97,24 @@ Two engine facts recorded for the next pass:
 CSVs: `data/stage4_mode_b_sweep_falcon.csv` and
 `data/stage4_mode_b_sweep_pn14.csv` (15 rows each, `ktd_git=0350790c` per row).
 
+## Trend curve (2026-12-05, engine `49633643` — the 4-rotor clamp lift)
+
+The rotor-count clamp was lifted to 4 (test-first, wind-blocking decode pinned
+at `[BF, BF, BF, 1.0]`), and the true 4-rotor rows re-ran. The specific-power
+trend at 4 lines/blades per rotor:
+
+| Point | 1 rotor | 2 rotors | 3 rotors | 4 rotors |
+|---|---|---|---|---|
+| Falcon 34.3 kN | 52.73 kW · 1.54 W/N | **70.34 kW · 2.05 W/N** | 63.95 kW · 1.86 W/N | 52.73 kW · 1.54 W/N |
+| PN-14 60 kN | 61.28 kW · 1.02 W/N | **78.52 kW · 1.31 W/N** | 67.42 kW · 1.12 W/N | 54.04 kW · 0.90 W/N |
+
+**Two rotors is the peak** at both points; three and four rotors give the
+wake-blocked upper rotors less and less to work with, and the ring structure
+eats the rest. The 4-rotor machine lands back at single-rotor power with a
+lower ring factor of safety. The `power_split` sizing knob was NOT swept in
+this pass (fixed per rotor count: 0.60/0.55/0.40/0.35) — it is the obvious
+next optimisation axis if a 3- or 4-rotor revival matters.
+
 ## Daisy mast-test point (Rod, 2026-12-05)
 
 The 2020-04-29 mast-mount trial logs a **PTO tension channel on the ground
