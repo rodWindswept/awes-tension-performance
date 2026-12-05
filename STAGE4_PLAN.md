@@ -103,10 +103,12 @@ The 2020-04-29 mast-mount trial logs a **PTO tension channel on the ground
 station** (`Ten-g`, 2,938–108,118 g, mean ≈ 720 N) in
 `~/Documents/kites/Test Data/2020 April 29 Mast Mount 6 rotor test/29April all
 data.csv` — extend `parse_april29.py` (KTD.jl `scripts/report/`) to carry it
-with the correct PTO label. Placement in the 100–500 N low-tension anchor
-table: the mean sits above the bracket — Rod decides whether it fits as the
-mast-test row (the mast arrangement held the lifter-side tension fixed; the
-PTO channel is the machine-side tension).
+with the correct PTO label. Per Rod (2026-12-05): this is PTO tension only; the
+lifter-side tension was fixed by the weight in the bucket hung over the pulley
+at the top of the mast (a rough field measurement, still useful — more detail
+in the test-data folder, Oliver's PhD, or Rod's records). Placement in the
+100–500 N low-tension anchor table: the mean sits above the bracket — Rod
+decides whether it fits as the mast-test row.
 
 ## Then Stages 5–6 (per METHODOLOGY.md)
 

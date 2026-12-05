@@ -97,12 +97,15 @@ function main()
     slice_k = 0
     slice_n = 1
     point_arg = "both"
+    label_prefix = ""          # --labels r4 : run only rows whose label starts with this
     for (i, a) in enumerate(ARGS)
         if a == "--slice" && i + 2 <= length(ARGS)
             slice_k = parse(Int, ARGS[i + 1])
             slice_n = parse(Int, ARGS[i + 2])
         elseif a == "--point" && i + 1 <= length(ARGS)
             point_arg = ARGS[i + 1]
+        elseif a == "--labels" && i + 1 <= length(ARGS)
+            label_prefix = ARGS[i + 1]
         end
     end
     (1 <= slice_k <= slice_n) || error("--slice k n with 1 <= k <= n required (got $slice_k $slice_n)")
@@ -112,6 +115,7 @@ function main()
         point_arg in ("both", string(point)) || continue
         spec = POINTS[point]
         rows = sweep_rows(point)
+        isempty(label_prefix) || (rows = filter(r -> startswith(r.label, label_prefix), rows))
         sel = [r for (i, r) in enumerate(rows) if mod(i - 1, slice_n) == slice_k - 1]
         out_path = joinpath(DATA_DIR, "stage4_mode_b_sweep_$(point)_s$(slice_k)of$(slice_n).csv")
         println("\n=== $point: $(length(sel))/$(length(rows)) rows -> $out_path ===")

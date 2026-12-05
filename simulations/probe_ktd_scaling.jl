@@ -45,7 +45,7 @@ function run_case(
     )
     xv = copy(x)
     xv[4] = Float64(round(Int, clamp(xv[4], 3, 16)))
-    xv[6] = Float64(round(Int, clamp(xv[6], 1, 3)))
+    xv[6] = Float64(round(Int, clamp(xv[6], 1, 4)))
 
     dec = design_from_vector_v10(
         xv, PROFILE_ELLIPTICAL, p;
