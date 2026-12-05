@@ -1,16 +1,18 @@
 #!/usr/bin/env julia
 # Stage 3 KTD.jl Upstream Calibration, Scaling & Coupled-Elevation ODE Campaign
 # Repository: awes-tension-performance (Stage 3 Mode B verification)
-# Physics engine: KiteTurbineDynamics.jl (unmodified, invoked via DISPLAY=:1 scripts/ktd-julia)
+# Physics engine: KiteTurbineDynamics.jl (invoked via DISPLAY=:77 scripts/ktd-julia)
+# Campaign v4 (WP3): uniform ActiveWinchBackline architecture from 5 kW to 200 kN
+# (pass --passive to reproduce the legacy PassiveBungeeBackline baseline).
 #
 # Outputs (flushed row-by-row to awes-tension-performance/data/):
 #   1. stage3_ktd_ode_designs.csv          — Suite A (5 kW anchor) + Suite B (324 N .. 200 kN ladder & matched hardware)
 #   2. stage3_ktd_elevation_sweep.csv      — Suite C (coupled theta_lift vs shaft-elevation ODE trade-off)
-#   3. stage3_ktd_multirotor_diagnostic.csv — Suite D (n_rot=1,2,3 unmodified KTD.jl expansion_rotor diagnostic)
+#   3. stage3_ktd_multirotor_diagnostic.csv — Suite D (n_rot=1,2,3 KTD.jl coaxial stack diagnostic)
 #
 # Usage:
 #   cd /home/rod/Documents/GitHub/KiteTurbineDynamics.jl
-#   DISPLAY=:1 scripts/ktd-julia /home/rod/Documents/GitHub/awes-tension-performance/simulations/run_stage3_ktd_campaign.jl [all|designs|elevation|multirotor]
+#   DISPLAY=:77 scripts/ktd-julia /home/rod/Documents/GitHub/awes-tension-performance/simulations/run_stage3_ktd_campaign.jl [all|designs|elevation|multirotor] [--active|--passive]
 
 using KiteTurbineDynamics, Printf, LinearAlgebra, Dates
 
@@ -133,6 +135,17 @@ function compute_trpt_torque_capacity(u, sys, dec, T_lift_N::Float64, theta_lift
     return (tau_cap_min=tau_cap_min, crit_bay=crit_bay, F_ax_shaft=F_ax_shaft)
 end
 
+"""Design back-line rest length matching src/ring_forces.jl (single authority)."""
+function backline_L0_design(sys, p)
+    hub_gid = sys.rotor.node_id
+    hub_ri = (sys.nodes[hub_gid]::RingNode).ring_idx
+    r_top = isempty(sys.expansion_rotors) ? (sys.nodes[hub_gid]::RingNode).radius : sys.effective_radii[hub_ri]
+    bo = KiteTurbineDynamics.bridle_bearing_offset(r_top)
+    L_axis = p.tether_length + bo + KiteTurbineDynamics.CYAN_L0_DESIGN
+    back_ax = p.tether_length * cos(p.elevation_angle) + KiteTurbineDynamics.scaled_back_anchor_fwd_x(p)
+    return hypot(L_axis * cos(p.elevation_angle) - back_ax, L_axis * sin(p.elevation_angle))
+end
+
 """Run one full KTD.jl ODE verification case and return a rich NamedTuple of metrics."""
 function run_ktd_case(
     suite::String,
@@ -158,6 +171,7 @@ function run_ktd_case(
     target_fos_ring::Float64=2.5,
     lam_target::Float64=5.4,
     v_tip_cap::Float64=82.0,
+    backline_mode::Symbol=:active,
 )
     t0 = time()
     p_base = params_daisy()
@@ -287,9 +301,22 @@ function run_ktd_case(
             )
         end
 
+        backline = if backline_mode === :active
+            L0_back = backline_L0_design(sys, pc)
+            KiteTurbineDynamics.ActiveWinchBackline(pc, lift; L0=L0_back)
+        elseif backline_mode === :passive
+            KiteTurbineDynamics.PassiveBungeeBackline()
+        else
+            error("Unknown backline_mode: $backline_mode (expected :active or :passive)")
+        end
+        backline_label = backline isa KiteTurbineDynamics.ActiveWinchBackline ? "active_winch" : "passive_bungee"
+
         N, Nr = sys.n_total, sys.n_ring
         u = try
-            settle_to_operational_state(sys, copy(u0), pc, 60.0; lift_device=lift, wind_fn=wf, n_op=n_op)
+            settle_to_operational_state(
+                sys, copy(u0), pc, 60.0;
+                lift_device=lift, wind_fn=wf, n_op=n_op, backline=backline,
+            )
         catch e
             elapsed = time() - t0
             @printf("[%s] %-26s | SETTLE_ERR: %s (%.1fs)\n", suite, label, sprint(showerror, e), elapsed)
@@ -310,13 +337,18 @@ function run_ktd_case(
                 fos_ring=NaN, fos_tether_ktd=NaN, fos_tether_phys=NaN, T_max_line_N=NaN,
                 n_slack=-1, max_sag_mm=NaN, any_broken=true, m_air_net_kg=m_net,
                 clearance_m=NaN, lift_margin=NaN, dt_s=dt, resize_passes=pass, runtime_s=elapsed,
+                backline_model=backline_label, winch_T_set0_N=NaN, winch_T_set_N=NaN,
+                winch_T_el_N=NaN, winch_L_m=NaN, winch_v_ms=NaN,
             )
         end
 
         sys.k_mppt_ref[] = k_mp
         gnd_ri = (sys.nodes[sys.ring_ids[1]]::RingNode).ring_idx
 
-        run_canonical_sim!(u, sys, pc, wf, max(round(Int, relax_s / dt), 1), dt; lift_device=lift, lin_damp=0.05)
+        run_canonical_sim!(
+            u, sys, pc, wf, max(round(Int, relax_s / dt), 1), dt;
+            lift_device=lift, lin_damp=0.05, backline=backline,
+        )
 
         # Windowed sampling (~4 chunks over win_s, with breaks_enabled=true)
         P_samples = Float64[]
@@ -326,7 +358,10 @@ function run_ktd_case(
         chunk_s = win_s / nchunks
         t_now = 0.0
         for _ in 1:nchunks
-            run_canonical_sim!(u, sys, pc, wf, max(round(Int, chunk_s / dt), 1), dt; lift_device=lift, lin_damp=0.05, breaks_enabled=true)
+            run_canonical_sim!(
+                u, sys, pc, wf, max(round(Int, chunk_s / dt), 1), dt;
+                lift_device=lift, lin_damp=0.05, breaks_enabled=true, backline=backline,
+            )
             t_now += chunk_s
             w_g = u[6N + Nr + gnd_ri]
             tau_g, _ = get_generator_torque(u, sys, pc, t_now, wf; brake_engaged=sys.brake_engaged[])
@@ -397,12 +432,16 @@ function run_ktd_case(
             "PASS"
         end
 
+        w_Tset0 = backline isa KiteTurbineDynamics.ActiveWinchBackline ? backline.T_set0 : NaN
+        w_Tset = backline isa KiteTurbineDynamics.ActiveWinchBackline ? backline.T_set : NaN
+        w_Tel = backline isa KiteTurbineDynamics.ActiveWinchBackline ? backline.T_el : NaN
+        w_L = backline isa KiteTurbineDynamics.ActiveWinchBackline ? backline.L_winch : NaN
+        w_v = backline isa KiteTurbineDynamics.ActiveWinchBackline ? backline.v_winch : NaN
+
         @printf(
-            "[%s] %-24s | %-11s | P=%7.2f kW (bem=%7.2f) | T=%8.0f N | psiT_m=%5.2f psiT_e=%5.2f | elev=%4.1f° | w=%5.2f tsr=%4.2f vt=%4.1f | FoSr=%5.2f FoStP=%5.2f | tw=%.3f tcap=%.2f | m=%6.1f kg | p=%d | %.1fs\n",
-            suite, label, status, P_ode_mech, P_bem_mech, T_lift_eff,
-            psi_T_ode_mech, psi_T_bem_elec, elev_ode_deg,
-            fr.omega_gnd, fr.tsr, v_tip, fr.fos_ring, fos_tether_phys,
-            tr.max_ratio, tau_cap_ratio, m_net, pass, elapsed,
+            "[%s] %-24s | %-11s | P=%7.2f kW | T=%8.0f N | Tmax=%7.0f N | slack=%2d | elev=%4.1f° | FoSr=%5.2f FoStP=%5.2f | Tel/Tset=%6.0f/%6.0f L=%+.2fm | p=%d | %.1fs\n",
+            suite, label, status, P_ode_mech, T_lift_eff, fr.T_max, fr.n_slack,
+            elev_ode_deg, fr.fos_ring, fos_tether_phys, w_Tel, w_Tset, w_L, pass, elapsed,
         )
         flush(stdout)
 
@@ -428,6 +467,8 @@ function run_ktd_case(
             T_max_line_N=fr.T_max, n_slack=fr.n_slack, max_sag_mm=fr.max_sag_mm,
             any_broken=sys.any_broken[], m_air_net_kg=m_net, clearance_m=clearance_m,
             lift_margin=lift_margin, dt_s=dt, resize_passes=pass, runtime_s=elapsed,
+            backline_model=backline_label, winch_T_set0_N=w_Tset0, winch_T_set_N=w_Tset,
+            winch_T_el_N=w_Tel, winch_L_m=w_L, winch_v_ms=w_v,
         )
         break
     end
@@ -445,7 +486,8 @@ const CSV_COLS = (
     :crit_bay, :twist_max_ratio, :twist_crossed, :delta_alpha_deg, :fos_ring,
     :fos_tether_ktd, :fos_tether_phys, :T_max_line_N, :n_slack, :max_sag_mm,
     :any_broken, :m_air_net_kg, :clearance_m, :lift_margin, :dt_s, :resize_passes,
-    :runtime_s,
+    :runtime_s, :backline_model, :winch_T_set0_N, :winch_T_set_N, :winch_T_el_N,
+    :winch_L_m, :winch_v_ms,
 )
 
 function write_csv_header(io)
@@ -475,19 +517,19 @@ const X_5KW = [parse(Float64, s) for s in split(strip(read(winner_csv, String)),
 # Note: keeping n_lines in 4..6 stays inside KTD.jl's exact BEM ratio surface (n=3..9) and keeps blade span^3 mass realistic.
 const X_FALCON = [14.5, 3.6, 2.0, 6.0, -0.3, 1.0, 8.0, 12.0, 0.72, 0.5]
 
-function run_suite_designs()
+function run_suite_designs(; backline_mode::Symbol=:active)
     out_path = joinpath(DATA_DIR, "stage3_ktd_ode_designs.csv")
-    println("\n=== Suite A & B: KTD.jl ODE Anchor + Tension-Scaled Ladder -> $out_path ===")
+    println("\n=== Suite A & B: KTD.jl ODE Anchor + Tension-Scaled Ladder [$backline_mode] -> $out_path ===")
     open(out_path, "w") do io
         write_csv_header(io)
 
         # --- Suite A: 5 kW bankderate2 anchor calibration ---
         write_csv_row(io, run_ktd_case("A_anchor", "anchor_5kw_flat11", X_5KW;
-            L=18.8, KW=5.0, v_wind=11.0, k_mppt_override=K_MPPT_5KW_HONEST, use_shear=false, auto_resize_rings=false))
+            L=18.8, KW=5.0, v_wind=11.0, k_mppt_override=K_MPPT_5KW_HONEST, use_shear=false, auto_resize_rings=false, backline_mode=backline_mode))
         write_csv_row(io, run_ktd_case("A_anchor", "anchor_5kw_shear11", X_5KW;
-            L=18.8, KW=5.0, v_wind=11.0, k_mppt_override=K_MPPT_5KW_HONEST, use_shear=true, h_ref=9.4, auto_resize_rings=false))
+            L=18.8, KW=5.0, v_wind=11.0, k_mppt_override=K_MPPT_5KW_HONEST, use_shear=true, h_ref=9.4, auto_resize_rings=false, backline_mode=backline_mode))
         write_csv_row(io, run_ktd_case("A_anchor", "anchor_5kw_flat8", X_5KW;
-            L=18.8, KW=5.0, v_wind=8.0, v_design=11.0, k_mppt_override=K_MPPT_5KW_HONEST, use_shear=false, auto_resize_rings=false))
+            L=18.8, KW=5.0, v_wind=8.0, v_design=11.0, k_mppt_override=K_MPPT_5KW_HONEST, use_shear=false, auto_resize_rings=false, backline_mode=backline_mode))
 
         # --- Suite B: Tension-scaled single-support-point TRPT columns (1.5 kN .. 200 kN) ---
         # Each point sizes tether diameter to HMPE SK78 FoS>=3.5 and ring tubes to live ODE FoS>=2.5.
@@ -512,15 +554,15 @@ function run_suite_designs()
         for (lbl, xv, L, KW, vw, vd, T_N, th_deg, el_deg) in suite_b_specs
             r = run_ktd_case("B_ladder", lbl, xv;
                 L=L, KW=KW, v_wind=vw, v_design=vd, T_lift_N=T_N,
-                theta_lift_deg=th_deg, elev_deg=el_deg, auto_resize_rings=true)
+                theta_lift_deg=th_deg, elev_deg=el_deg, auto_resize_rings=true, backline_mode=backline_mode)
             write_csv_row(io, r)
         end
     end
 end
 
-function run_suite_elevation()
+function run_suite_elevation(; backline_mode::Symbol=:active)
     out_path = joinpath(DATA_DIR, "stage3_ktd_elevation_sweep.csv")
-    println("\n=== Suite C: Coupled Elevation-Angle & Tight-Line TRPT ODE Sweep -> $out_path ===")
+    println("\n=== Suite C: Coupled Elevation-Angle & Tight-Line TRPT ODE Sweep [$backline_mode] -> $out_path ===")
     open(out_path, "w") do io
         write_csv_header(io)
 
@@ -538,7 +580,7 @@ function run_suite_elevation()
             el_init = clamp(0.50 * th_deg, 20.0, 42.0)
             r = run_ktd_case("C1_falcon_v8_coupled", lbl, X_FALCON;
                 L=95.0, KW=130.0, v_wind=8.0, v_design=10.0, tether_d=0.010, T_lift_N=T_N,
-                theta_lift_deg=th_deg, elev_deg=el_init, auto_resize_rings=true)
+                theta_lift_deg=th_deg, elev_deg=el_init, auto_resize_rings=true, backline_mode=backline_mode)
             write_csv_row(io, r)
         end
 
@@ -548,7 +590,7 @@ function run_suite_elevation()
             el_init = clamp(0.50 * th_deg, 20.0, 42.0)
             r = run_ktd_case("C2_falcon_v10_constT", lbl, X_FALCON;
                 L=95.0, KW=130.0, v_wind=10.0, tether_d=0.010, T_lift_N=34335.0,
-                theta_lift_deg=th_deg, elev_deg=el_init, auto_resize_rings=true)
+                theta_lift_deg=th_deg, elev_deg=el_init, auto_resize_rings=true, backline_mode=backline_mode)
             write_csv_row(io, r)
         end
 
@@ -558,19 +600,18 @@ function run_suite_elevation()
             el_init = clamp(0.45 * th_deg, 20.0, 38.0)
             r = run_ktd_case("C3_anchor_5kw_elev", lbl, X_5KW;
                 L=18.8, KW=5.0, v_wind=11.0, k_mppt_override=K_MPPT_5KW_HONEST,
-                T_lift_N=328.6, theta_lift_deg=th_deg, elev_deg=el_init, auto_resize_rings=false)
+                T_lift_N=328.6, theta_lift_deg=th_deg, elev_deg=el_init, auto_resize_rings=false, backline_mode=backline_mode)
             write_csv_row(io, r)
         end
     end
 end
 
-function run_suite_multirotor()
+function run_suite_multirotor(; backline_mode::Symbol=:active)
     out_path = joinpath(DATA_DIR, "stage3_ktd_multirotor_diagnostic.csv")
-    println("\n=== Suite D: Coaxial Multi-Rotor Stack Diagnostic (Unmodified KTD.jl) -> $out_path ===")
+    println("\n=== Suite D: Coaxial Multi-Rotor Stack Diagnostic [$backline_mode] -> $out_path ===")
     open(out_path, "w") do io
         write_csv_header(io)
         # Compare n_rot = 1, 2, 3 at Falcon 34.335 kN, v=10 m/s, L=110 m
-        # Documents unmodified KTD.jl expansion_rotor_forces braking behavior (AGENTS.md §banked-rotors)
         specs = [
             ("stack_1rot_34.3kN", [14.5, 3.6, 2.0, 6.0, -0.3, 1.0, 8.0, 12.0, 0.72, 0.5], 110.0, 130.0, 1.00),
             ("stack_2rot_34.3kN", [13.0, 3.6, 2.0, 6.0, -0.2, 2.0, 8.0, 10.0, 0.72, 0.65], 110.0, 130.0, 0.55),
@@ -579,23 +620,36 @@ function run_suite_multirotor()
         for (lbl, xv, L, KW, psplit) in specs
             r = run_ktd_case("D_multirotor_diag", lbl, xv;
                 L=L, KW=KW, v_wind=10.0, T_lift_N=34335.0, theta_lift_deg=65.0,
-                elev_deg=30.0, power_split=psplit, auto_resize_rings=true)
+                elev_deg=30.0, power_split=psplit, auto_resize_rings=true, backline_mode=backline_mode)
             write_csv_row(io, r)
         end
     end
 end
 
 function main()
-    mode = length(ARGS) >= 1 ? lowercase(ARGS[1]) : "all"
-    println("Stage 3 KTD.jl Campaign | KTD HEAD = $KTD_GIT_REV ($KTD_GIT_FULL) | UTC = $(Dates.now(Dates.UTC)) | mode = $mode")
+    mode = "all"
+    backline_mode = :active
+    for a in ARGS
+        al = lowercase(a)
+        if al in ("all", "designs", "elevation", "multirotor")
+            mode = al
+        elseif al == "--passive"
+            backline_mode = :passive
+        elseif al == "--active"
+            backline_mode = :active
+        else
+            error("Unknown argument: $a")
+        end
+    end
+    println("Stage 3 KTD.jl Campaign v4 | KTD HEAD = $KTD_GIT_REV ($KTD_GIT_FULL) | backline = $backline_mode | UTC = $(Dates.now(Dates.UTC)) | mode = $mode")
     if mode in ("all", "designs")
-        run_suite_designs()
+        run_suite_designs(; backline_mode=backline_mode)
     end
     if mode in ("all", "elevation")
-        run_suite_elevation()
+        run_suite_elevation(; backline_mode=backline_mode)
     end
     if mode in ("all", "multirotor")
-        run_suite_multirotor()
+        run_suite_multirotor(; backline_mode=backline_mode)
     end
     println("\n=== Stage 3 KTD.jl Campaign Complete ===")
 end
