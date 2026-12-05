@@ -66,6 +66,37 @@ degenerate attractor, kill the sweep (Rod: never burn compute on garbage).
 - Winner selection: per point, best `P_ground/T_op` among rows with all gates
   green; that winner becomes the Mode B representative for Stages 5–6.
 
+## Run 1 results (2026-12-05, engine `0350790c`)
+
+All 30 rows PASS, zero slack at the operating point, all gates green.
+Headline: **the 2-rotor / 4-line family wins both points**, confirming the
+cubic-scaling hypothesis. Specific power (P_ground per unit operating
+tension) rises by 85 to 89 per cent over the single-rotor baseline at fixed
+tension.
+
+| Point | Baseline single-rotor | Best cell (2 rotors, 4 lines) | Gain |
+|---|---|---|---|
+| Falcon 34.3 kN | 37.22 kW, 1.08 W/N | **70.34 kW, 2.05 W/N** | +89 % |
+| PN-14 60 kN | 42.52 kW, 0.71 W/N | **78.52 kW, 1.31 W/N** | +85 % |
+
+The 3-rotor / 4-line cell also beats the baseline at both points (63.95 kW
+and 67.42 kW). Lines/blades = 8 hurts everywhere (over-solidity). The
+smaller-blade variants trade power down as expected.
+
+Two engine facts recorded for the next pass:
+
+- The fix alone recovers the Falcon baseline: the same single-rotor genome
+  reads 37.22 kW on the corrected engine against 32.63 kW in campaign v4
+  (oversized rotating bridles) and 36.87 kW in v3 (passive). The winch with
+  strength-sized lines now beats the passive v3 operating point.
+- The builder caps concurrent rotors at 3 (`objective_v10.jl`: the
+  2026-08-25 clamp). The rows labelled `r4_*` flew 3-rotor machines with
+  smaller blades, not 4-rotor machines. Lifting the clamp is an engine
+  decision for Rod before a true 4-rotor cell exists.
+
+CSVs: `data/stage4_mode_b_sweep_falcon.csv` and
+`data/stage4_mode_b_sweep_pn14.csv` (15 rows each, `ktd_git=0350790c` per row).
+
 ## Daisy mast-test point (Rod, 2026-12-05)
 
 The 2020-04-29 mast-mount trial logs a **PTO tension channel on the ground
