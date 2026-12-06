@@ -110,3 +110,53 @@ scope for this branch.
 
 - Wake-model changes (low measured leverage; documented uncertainty).
 - Any src/ physics outside the builder's sizing path.
+
+## Findings — work items 0 and 1 (probe run 2026-12-06)
+
+Probe: `simulations/probe_stage6_mass_decomposition.jl` — runs the exact
+campaign sizing path (decode → beam sizing → tension upgrade → system build)
+with no ODE, and decomposes `m_air_net` into tether / ring beams / ring
+knuckles / main-rotor blades / expansion assemblies / blade-node knuckles.
+The sum matches the ODE's `expansion_airborne_mass` to the gram on all 8
+cells.
+
+**1. Ring beams are the whole multi-rotor mass story.**
+
+| Cell | tether | ring beams | knuckles | blades total | m_air |
+|---|---|---|---|---|---|
+| Falcon 1-rot | 13.1 | 668.5 | 21.2 | 414.8 | 1,118.0 |
+| Falcon 2-rot | 12.2 | **1,018.8** | 28.1 | 439.3 | 1,498.8 |
+| Falcon 3-rot | 12.2 | 1,009.8 | 26.4 | 421.3 | 1,470.3 |
+| Falcon 4-rot | 12.2 | ~1,020 | 26 | ~350 | 1,457.7 |
+| PN-14 1-rot | 29.6 | 1,290.4 | 42.6 | 419.8 | 1,782.7 |
+| PN-14 2-rot | 25.3 | **1,844.0** | 56.4 | 458.1 | 2,384.3 |
+| PN-14 3-rot | 25.3 | 1,972.9 | 55.3 | 437.1 | 2,491.3 |
+| PN-14 4-rot | 25.3 | 2,069.4 | 53.8 | 354.4 | 2,503.7 |
+
+Each rotor ring costs ~280–390 kg (Falcon) / ~480–770 kg (PN-14) of
+torque-sized beam mass, roughly CONSTANT per rotor — the 1→2 step adds one
+whole rotor ring (+350 / +554 kg). That, not blades, is the 1.34× mass rise.
+
+**2. The blade saving never materialises under the current sizing.**
+With equal share at a FIXED ring radius the annulus blade law gives mass
+∝ 1/N² (topology doc §4.1: ring blades sweep an annulus, A ∝ span, not
+span²). The current cells get none of it: the main-rotor span is inflated by
+the power_split (55% of design power on rotor 1) and the wake-de-rated wind,
+so at N = 2 total blade mass is EQUAL to the single rotor (439 vs 415 kg),
+not halved. The 1/N² potential (415 → ~26 kg at N = 4) is unrealised.
+
+**3. Support budget (work item 0, design side).**
+Vertical support available at the lift bearing ≈ T·sin(θ_lift): Falcon
+31.1 kN, PN-14 50.6–53.2 kN. The current stacks use 35% (single) to 48%
+(4-rot) of it. The settled ODE rows use 60–67% of T·sin(β_shaft) — both
+definitions recorded, with the shaft-elevation one being the equilibrium
+measure and the lifter-angle one the design budget.
+
+**Implication for the contract.** Under thrust-budget equal-share sizing the
+blade term becomes genuinely cheap (1/N²) but each rotor still needs its own
+ring (~constant mass), so the optimum N is where the ring cost (∝ N) meets
+the blade saving — and with the current ring law that is N = 1–2 at both
+points. The branch's job is to make the model ASK that question honestly;
+the ring beam law itself (torque-sized, ~8.4 kg/m at PN-14) becomes the next
+audit target once the contract lands.
+
