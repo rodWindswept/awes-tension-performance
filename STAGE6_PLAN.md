@@ -6,6 +6,45 @@ closed (cross-mode tables, wind curves, AEP, crossover committed); Stage 4b
 question per axis: how far can a plausible modelling choice move the
 cross-mode conclusion?
 
+**Interrupt landed 2026-12-06:** the rotor-sizing contract re-baselined the
+Mode B multi-rotor family — see `ROTOR_SIZING_REVIEW.md` (items 2–5 landed,
+KTD master `62f0b7a1`). The Stage 4b power_split numbers are RETIRED
+(equal-share thrust sizing ignores power_split). Figures and paper stay
+paused until the re-stamp below lands.
+
+## Item 6 re-stamp — work order (the "re-stamp plan")
+
+The verified equal-share trend (fixed line tension, `stage6_thrust_sweep_*.csv`):
+Falcon 1/2/3/4-rot 36.7 / **64.9** / 53.6 / 38.5 kW; PN-14 41.4 / **72.4** /
+55.4 / 36.4 kW. N=1 rows bit-identical to the Stage 5 ladder singles.
+
+1. **Wind curves for the equal-share family** (the only fresh ODE spend).
+   Extend the thrust-sweep runner with a 4–15 m/s wind loop (12 winds) for
+   the thrust-mode **2/3/4-rotor** cells × both points = 72 rows, 6 slices.
+   The 1-rotor curves are the committed ladder rows (bit-identical — reuse,
+   do not re-fly). Runner passes `thrust_budget_auto=true` through
+   `run_ktd_case`; FAIL rows at the envelope edges are recorded as honest
+   limits (P = 0 in AEP), same as Stage 5.
+2. **AEP + crossover re-derivation** (no ODE). Same Stage 5 recipe
+   (Rayleigh k=2, 6/8/10 m/s, linear interp 4–15 m/s, P = 0 below cut-in,
+   clamp at P(15), 8760 h/yr, identical both modes) with the equal-share
+   2-rotor cells as the Mode B multi-rotor frontier. New files
+   `data/stage6_aep_restamp.csv` / `data/stage6_crossover_restamp.csv`; the
+   old files stay untouched as the retired baseline.
+3. **Sensitivity re-checks on the new sizing.** Wake: 1 thrust-mode 2-rotor
+   cell × 3 strengths × 2 points = 6 rows (leverage was ≤3.2% on the legacy
+   cells — re-measure on the new sizing, do not re-attribute). Tip-cap:
+   1 cell × 72/82 m/s × 2 points = 4 rows (was bit-identical). All other
+   axes re-rank the new CSVs analytically.
+4. **Figures + paper** resume from the re-stamped CSVs; the paper's Mode B
+   section quotes the verified trend above and documents the retired
+   fixed-power baseline as superseded.
+
+Acceptance: N=1 wind rows bit-identical to the ladder rows (column diff);
+slices merge with exact row counts; per-row `ktd_git` = `62f0b7a1`; AEP
+script idempotent. No further KTD src changes expected — if any, fast suite
++ acceptance on the final code again.
+
 ## Axes
 
 - **W — wake model (FIRST-CLASS, Rod 2026-12-06).** The multi-rotor cells fly
