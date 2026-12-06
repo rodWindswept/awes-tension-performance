@@ -106,6 +106,15 @@ with cyclically actuated blade characteristics inside the turbine itself —
 potentially removing the need for a separate lifter. Recorded here; out of
 scope for this branch.
 
+## Parked — outboard blades on a smaller ring (Rod, 2026-12-06)
+
+For mass saving: blades further OUTBOARD of the rings — inner tips set
+against a SMALLER ring, blade stability via bridling between blade and ring.
+Rationale: the mass decomposition shows the rotor ring beam is the dominant
+aloft-mass term; a smaller ring radius directly reduces ring beam mass and
+knuckle count. Study extension after this study; not part of the current
+contract work.
+
 ## Out of scope
 
 - Wake-model changes (low measured leverage; documented uncertainty).
@@ -159,4 +168,47 @@ the blade saving — and with the current ring law that is N = 1–2 at both
 points. The branch's job is to make the model ASK that question honestly;
 the ring beam law itself (torque-sized, ~8.4 kg/m at PN-14) becomes the next
 audit target once the contract lands.
+
+## Findings — work items 2–5 (landed 2026-12-06, branch `stage6-rotor-sizing-review`)
+
+**Contract implemented** (`4f8b4b5f` + `87de746b`, KTD):
+
+- `BEM.annulus_span_for_thrust` — ring-anchored annulus inversion of the
+  equal thrust share at the rotor's local (wake-de-rated, altitude-sheared)
+  wind, with the bank × elevation projection factor on both sides.
+- `thrust_budget_N` kwarg on `design_from_vector_v10` — legacy fixed-power
+  path untouched behind the default.
+- DECISIONS.md entry `[2026-12-06]`; `test/test_thrust_budget_sizing.jl`
+  (26 checks) — equal share to 1e-9, power_split independence, annulus
+  mass-law bracket (1/N² < m4/m1 < 1/√N), legacy pin, and the **N=1
+  inversion identity** (a thrust budget built from a power-mode machine's
+  own annulus re-sizes that machine bit-for-bit).
+- Suites: fast 4663/4663; acceptance 10/10 PASS.
+
+**Trend re-eval (item 5)** — `stage6_thrust_sweep_*.csv`, flown on
+`87de746b`, thrust budget = the cell's own power-mode pre-decode annulus
+thrust (so N=1 reproduces the legacy ladder machine exactly):
+
+| n_rot | Falcon 34.3 kN | PN-14 60 kN |
+|---|---|---|
+| 1 | 36.73 (= legacy ladder) | 41.39 (= legacy ladder) |
+| 2 | **64.85** | **72.39** |
+| 3 | 53.62 | 55.38 |
+| 4 | 38.47 | 36.41 |
+
+- **N=1 rows are bit-identical** to the Stage 5 wind-sweep ladder singles —
+  the contract reproduces the legacy machine where it should.
+- **2-rotor peak survives** the equal-share fight: 1.77× (Falcon) and
+  1.75× (PN-14) the single-rotor power at the SAME line tension.
+- vs the legacy asymmetric cells (68.94 / 77.79 kW) the honest equal-share
+  machine gives up ~6% — exactly the old power_split inflation the review
+  flagged; the equal-share numbers are the defensible ones for the report.
+- Every row PASS with healthy tether physical FoS (2.5–3.7).
+
+**Open**: re-stamp Stages 4/4b/5/6 on the new family (item 6) — the
+equal-share 2-rotor cells now carry the study's multi-rotor story; AEP and
+crossover need re-deriving with them. Budget convention note: the sweep
+derives the budget from the power-mode pre-decode (the machine's own
+annulus thrust); deriving it from the line-tension equilibrium directly is
+the next refinement, recorded for the study extension.
 
