@@ -164,6 +164,8 @@ function run_ktd_case(
     h_ref::Float64=10.0,
     blocking_factor::Float64=BLOCKING_WIND_FACTOR_5KW,
     power_split::Float64=0.6,
+    thrust_budget_N::Union{Nothing,Float64}=nothing,  # explicit thrust budget (Stage 6 contract)
+    thrust_budget_auto::Bool=false,  # derive the budget from the power-mode pre-decode
     n_op::Int=8_000,
     relax_s::Float64=3.0,
     win_s::Float64=8.0,
@@ -204,10 +206,36 @@ function run_ktd_case(
     v_eff_pre = max(v_des, v_wind) * hub_rotor_pre.wind_factor
     T_hub_est = 0.5 * p_tmp.rho * v_eff_pre^2 * A_main_pre * ct_at_tsr(lam_target) * cosd(elev_deg)^2.0
 
+    # Stage 6 thrust-budget contract: derive the budget as the total thrust
+    # of the power-mode pre-decode (each rotor's local de-rated wind), then
+    # re-decode with equal share per rotor.  The budget uses the SIZING TSR
+    # (4.1, the inversion's design point) so the N=1 case reproduces the
+    # legacy power-mode machine bit-for-bit.
+    thrust_budget_use = thrust_budget_N
+    if thrust_budget_use === nothing && thrust_budget_auto
+        # Same conventions as the inversion: BEM annulus area (cos-bank
+        # geometry), sizing TSR 4.1, per-rotor bank × elevation projection f,
+        # the rotor's DECODE wind (altitude-sheared, wake-de-rated) and
+        # BEM ρ_AIR.  This makes the N=1 case invert the power-mode machine
+        # exactly (bit-for-bit consistency check).
+        t_sum = 0.0
+        for rot in dec_pre.rotors
+            f_i = BEM.projection_factor(rot.bank_angle_deg, p_tmp.elevation_angle)
+            r_ring = dec_pre.radii[rot.ring_idx]
+            span_i = rot.blade_tip_radius - rot.blade_hub_radius
+            A_i = BEM.annulus_area(r_ring, span_i; bank_deg=rot.bank_angle_deg)
+            t_sum += f_i * 0.5 * BEM.ρ_AIR * rot.v_wind^2 * A_i * ct_at_tsr(4.1)
+        end
+        thrust_budget_use = t_sum
+    end
+
     d_use = if tether_d !== nothing
         tether_d
     elseif T_lift_N !== nothing
-        size_tether_diameter(T_lift_N + T_hub_est, n_lines_int; fos_target=3.5, d_min_m=0.003)
+        # Thrust mode sizes the tether for the line tension PLUS the thrust
+        # budget the contract actually flies (not the pre-decode hub thrust).
+        T_axial = thrust_budget_use === nothing ? T_hub_est : thrust_budget_use
+        size_tether_diameter(T_lift_N + T_axial, n_lines_int; fos_target=3.5, d_min_m=0.003)
     else
         p_scaled.tether_diameter
     end
@@ -226,6 +254,7 @@ function run_ktd_case(
         cylinder_cone=true, rotor_count_mode=true,
         power_split=power_split, cone_slope_deg=22.0,
         rotor_spacing_frac=0.8, blocking_factor=blocking_factor,
+        thrust_budget_N=thrust_budget_use,
     )
 
     hub_rotor = dec.rotors[1]
