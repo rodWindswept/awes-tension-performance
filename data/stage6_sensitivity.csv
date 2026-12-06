@@ -1,0 +1,12 @@
+axis,variant,method,effect,leverage
+W_wake,no-wake vs 0.85 vs 0.70 power de-rate,ODE 18 rows,realised P moves <=3.2% on every 2/3/4-rotor cell; builder re-sizes blades to compensate,LOW (multi-rotor deficit 15-24% is NOT wake-driven)
+W_wake,cumulative de-rate per upwind rotor; spacing-dependent recovery,NOT MODELLED,documented as model uncertainty in the report; literature cross-check needed,UNKNOWN (listed)
+A_LD_modeA,class I (glide 5.7) vs class II (glide 8.5),committed envelope re-rank,"psi_T +0.6% at 10 m/s; all study rows tension-capped; higher L/D would extend the capped region to lower winds, so class-I Mode A is conservative",LOW in-cap; moderate via AEP at low-wind sites (qualitative)
+A_tipcap,72 vs 82 m/s,ODE 2 rows,bit-identical (cells fly below 72 m/s),NOT BINDING
+S_ringFoS,target 2.5 vs 3.5,committed rows re-rank,"all optimised cells land at FoS_ring 9-16, above 3.5; re-targeting would not bind",NOT BINDING
+S_tetherdrag,Cd +-25%,NOT RE-RUN,Stage-3 bridle-drag finding (11-22% power) shows drag CAN bind; quantified only for the ladder tether family,"MODERATE (listed, not quantified)"
+O_duty,70/80/90%,algebra,AEP linear: Falcon 2-rot 365/417/469 MWh at 8 m/s site,"MODERATE (both modes, cancels in ratio)"
+O_windsite,mean 6/8/10 m/s,AEP integration,Falcon B/A = 0.79/1.00/1.18; PN-14 0.50/0.63/0.74,HIGH (decides the crossover location)
+O_windpdf,Rayleigh k=2 vs Weibull k=2.4,AEP integration,Mode B AEP -7.0 to -7.4% at 8 m/s site,"MODERATE (both modes, mostly cancels in ratio)"
+E_drivetrain,eta 0.93^3 / 0.95^3 / 0.97^3,algebra,Falcon 2-rot AEP 419/447/476 MWh at 8 m/s,MODERATE (both modes)
+O_shear,off (baseline) vs on,NOT RE-RUN,ladder flies shear-off; shear-on variant listed,MODERATE (listed)
