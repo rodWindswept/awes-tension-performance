@@ -7,7 +7,7 @@ KTD 8bedc955 source formulas and study CSV/JSON datasets.
 Includes automated Matplotlib text/legend bounding-box overlap detection.
 
 Run:
-    /home/rod/.hermes/hermes-agent/venv/bin/python3 figures/generate_stage6_explainers.py
+    python3 figures/generate_stage6_explainers.py
 """
 
 from __future__ import annotations

@@ -8,7 +8,7 @@
 
 using KiteTurbineDynamics, Printf, LinearAlgebra
 
-const KTD_ROOT = "/home/rod/Documents/GitHub/KiteTurbineDynamics.jl"
+const KTD_ROOT = get(ENV, "KTD_ROOT", abspath(joinpath(@__DIR__, "..", "..", "KiteTurbineDynamics.jl")))
 include(joinpath(KTD_ROOT, "scripts", "ode_gate_v13.jl"))
 
 function run_case(

@@ -1,0 +1,306 @@
+\documentclass[aspectratio=169,9pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+
+% Clean white executive-scientific Beamer theme (seamless with white-canvas vector figures)
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+\definecolor{accentblue}{HTML}{005A8D}
+\definecolor{skyaccent}{HTML}{0284C7}
+\definecolor{warmorange}{HTML}{D55E00}
+\definecolor{forest}{HTML}{047857}
+\definecolor{inkdark}{HTML}{1E293B}
+\definecolor{mutedgray}{HTML}{475569}
+\definecolor{rulegray}{HTML}{CBD5E1}
+\definecolor{cardbg}{HTML}{F8FAFC}
+
+\setbeamercolor{normal text}{fg=inkdark,bg=white}
+\setbeamercolor{frametitle}{fg=accentblue,bg=white}
+\setbeamercolor{title}{fg=inkdark}
+\setbeamercolor{subtitle}{fg=accentblue}
+\setbeamercolor{itemize item}{fg=accentblue}
+\setbeamercolor{enumerate item}{fg=accentblue}
+
+\setbeamerfont{frametitle}{size=\normalsize,series=\bfseries}
+\setbeamersize{text margin left=0.75cm,text margin right=0.75cm}
+
+% Clean frametitle with thin blue underline
+\setbeamertemplate{frametitle}{%
+  \vspace{0.22em}
+  \insertframetitle\par
+  \vspace{0.12em}
+  {\color{accentblue}\hrule height 0.9pt}
+  \vspace{-0.25em}
+}
+
+% Minimal crisp footer
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.1ex,dp=1.0ex,leftskip=0.75cm,rightskip=0.75cm]{footline}
+    {\color{rulegray}\hrule height 0.4pt}\vspace{0.25em}
+    \tiny\color{mutedgray}
+    Rod Read \enspace$\cdot$\enspace Windswept \& Interesting Ltd \enspace$\cdot$\enspace IEA Wind Task 48 WP1 (Airborne Wind Europe)
+    \hfill
+    \texttt{KTD 8bedc955} \enspace|\enspace \insertframenumber\,/\,\inserttotalframenumber
+  \end{beamercolorbox}
+}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+% =============================================================================
+% SLIDE 1: Title Slide
+% =============================================================================
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[accentblue] (current page.north west) rectangle ([yshift=-0.24cm]current page.north east);
+  \fill[cardbg] ([yshift=-6.35cm]current page.north west) rectangle (current page.south east);
+  \draw[rulegray,line width=0.6pt] ([yshift=-6.35cm]current page.north west) -- ([yshift=-6.35cm]current page.north east);
+\end{tikzpicture}
+
+\vspace{0.25cm}
+{\scriptsize\bfseries\color{accentblue} IEA WIND TASK 48 \enspace$\cdot$\enspace WP1: RESOURCE POTENTIAL \& MARKETS \enspace$\cdot$\enspace VIA AIRBORNE WIND EUROPE}\\[0.45em]
+{\Large\bfseries\color{inkdark} Single-Line Tension Performance \& Market Regimes:\\[0.15em]
+Yo-Yo Class Devices vs Coaxial Kite Turbines\par}
+\vspace{0.55em}
+{\small\color{mutedgray} Where each ground-generation architecture wins across operating tension ($100\ \mathrm{N}\text{--}200\ \mathrm{kN}$),\\
+site wind distribution ($6\text{--}10\ \mathrm{m/s}$), and structural-mass trade-offs.\par}
+
+\vspace{0.75cm}
+\begin{columns}[T,onlytextwidth]
+  \begin{column}{0.48\textwidth}
+    {\small\bfseries Rod Read}\\[0.1em]
+    {\scriptsize\color{mutedgray} Windswept \& Interesting Ltd \enspace$\cdot$\enspace December 2026}
+  \end{column}
+  \begin{column}{0.50\textwidth}
+    \raggedleft
+    {\scriptsize\color{mutedgray}
+    Verified ODE campaign: \texttt{KiteTurbineDynamics.jl} (\texttt{8bedc955})\\
+    138/138 runs PASS \enspace$\cdot$\enspace Zero sustained slack \enspace$\cdot$\enspace Open provenance}
+  \end{column}
+\end{columns}
+
+\vspace{0.85cm}
+\begin{columns}[T,onlytextwidth]
+  \begin{column}{0.32\textwidth}
+    {\footnotesize\bfseries\color{accentblue} Scale Inversion}\\
+    {\scriptsize Below $\sim 10\ \mathrm{kN}$, kite turbines deliver $3\times\text{--}8\times$ electrical power per unit tension ($\psi_T$).}
+  \end{column}
+  \begin{column}{0.32\textwidth}
+    {\footnotesize\bfseries\color{forest} High-Wind Utility AEP}\\
+    {\scriptsize At $34.3\ \mathrm{kN}$ Falcon tension, continuous cubic harvest hits $108\%\text{--}126\%$ of yo-yo AEP at $8\text{--}10\ \mathrm{m/s}$ sites.}
+  \end{column}
+  \begin{column}{0.32\textwidth}
+    {\footnotesize\bfseries\color{warmorange} Multi-Rotor Trade-Off}\\
+    {\scriptsize Compact-ring stacks ($N=2\text{--}3$) cut aloft mass by $12\text{--}28\%$ and shaft twist by $4\times$; wake leverage is $\pm 10\text{--}13\%$.}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =============================================================================
+% SLIDE 2: The Common-Component Framing
+% =============================================================================
+\begin{frame}{One Shared Component: Electrical Power per Unit Lifting-Line Tension ($\psi_T$)}
+\vspace{-0.15cm}
+\begin{center}
+  \includegraphics[width=0.95\textwidth,height=0.63\textheight,keepaspectratio]{../figures/fig01_topology_loadpath.pdf}
+\end{center}
+\vspace{-0.18cm}
+\begin{columns}[T,onlytextwidth]
+  \begin{column}{0.32\textwidth}
+    \scriptsize\textbf{\color{accentblue}Matched metric:} $\psi_T = P_{\mathrm{elec}}/T_{\mathrm{op}}$ $[\mathrm{W/N}=\mathrm{m/s}]$. Yo-yo reel-out ties power directly to line speed ($v_{\mathrm{out}}$); rotary shafts decouple it.
+  \end{column}
+  \begin{column}{0.32\textwidth}
+    \scriptsize\textbf{\color{forest}Drivetrain \& tether:} Continuous single-pass conversion ($\eta_{\mathrm{dt}} \approx 85.7\%$) avoids pulsed storage buffering ($77.4\%$) and main-line CBOS reeling wear.
+  \end{column}
+  \begin{column}{0.32\textwidth}
+    \scriptsize\textbf{\color{warmorange}Honest cost:} Coaxial kite turbines carry $0.9\text{--}1.8\ \mathrm{t}$ aloft at $34\text{--}60\ \mathrm{kN}$ and require a second ground anchor (active-winch backline).
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =============================================================================
+% SLIDE 3: WP1 Core #1 - Resource & Scale Territory Map
+% =============================================================================
+\begin{frame}{Market Segmentation: Two Distinct Territories Across Tension and Wind Speed}
+\vspace{-0.12cm}
+\begin{columns}[T,onlytextwidth]
+  \begin{column}{0.68\textwidth}
+    \includegraphics[width=\textwidth,height=0.77\textheight,keepaspectratio]{../figures/forum_adv01_regime_contour_map.pdf}
+  \end{column}
+  \begin{column}{0.30\textwidth}
+    \vspace{0.15em}
+    {\footnotesize\bfseries\color{accentblue}1. Small-to-Medium Scale ($<10\ \mathrm{kN}$)}\\
+    {\scriptsize Remote / island / off-grid ($5\text{--}40\ \mathrm{kW}$): kite turbines hold a $2\times\text{--}8\times$ $\psi_T$ lead across every wind speed ($11.3\ \mathrm{W/N}$ at $324\ \mathrm{N}$; $3.5\ \mathrm{W/N}$ at $10\ \mathrm{kN}$).\par}
+    \vspace{0.45em}
+    {\footnotesize\bfseries\color{warmorange}2. Moderate-Wind Utility ($34\text{--}60\ \mathrm{kN}$, $6\text{--}11\ \mathrm{m/s}$)}\\
+    {\scriptsize Class~I yo-yo class devices lead per Newton of line tension ($1.3\times\text{--}2.5\times$) at far lower airborne mass ($65\text{--}95\ \mathrm{kg}$).\par}
+    \vspace{0.45em}
+    {\footnotesize\bfseries\color{forest}3. High-Wind Utility ($V \ge 12\text{--}14\ \mathrm{m/s}$)}\\
+    {\scriptsize Once yo-yo output hits tension and drum ceilings, continuous cubic kite-turbine harvest crosses unity ($1.08\times$ Falcon at $12\ \mathrm{m/s}$; $1.83\times$ at $15\ \mathrm{m/s}$; $1.19\times$ PN-14 at $15\ \mathrm{m/s}$).\par}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =============================================================================
+% SLIDE 4: WP1 Core #2 - Site-Wind Electrical AEP
+% =============================================================================
+\begin{frame}{Site-Wind Electrical AEP: Resource Quality Flips the Utility Ranking}
+\vspace{-0.15cm}
+\begin{center}
+  \includegraphics[width=0.95\textwidth,height=0.61\textheight,keepaspectratio]{../figures/fig07_electrical_aep_comparison.pdf}
+\end{center}
+\vspace{-0.15cm}
+\begin{columns}[T,onlytextwidth]
+  \begin{column}{0.48\textwidth}
+    \scriptsize
+    \textbf{\color{accentblue}Falcon scale ($34.3\text{--}35.0\ \mathrm{kN}$):} At $6\ \mathrm{m/s}$ inland sites, yo-yo leads ($209$ vs $185\ \mathrm{MWh/yr}$). At $8\text{--}10\ \mathrm{m/s}$ coastal/island sites, Falcon $N=1$ kite turbine delivers \textbf{\color{forest}393 and 610 MWh/yr (108\% and 126\%)}, and $-26\%$ lighter $N=2$ still reaches \textbf{97\% / 112\%}.
+  \end{column}
+  \begin{column}{0.49\textwidth}
+    \scriptsize
+    \textbf{\color{warmorange}PN-14 scale ($60\ \mathrm{kN}$) \& rating transparency:} PN-14 $N=1$ delivers \textbf{220 / 465 / 720 MWh/yr (60\% / 73\% / 84\%)}. High-wind kite-turbine AEP assumes a stationary ground generator sized for continuous $15\ \mathrm{m/s}$ harvest ($181\text{--}214\ \mathrm{kW_e}$, all structural FoS and tip speeds inside limits).
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =============================================================================
+% SLIDE 5: Paired Energy-Loss Sankey
+% =============================================================================
+\begin{frame}{Where Every Kilowatt Goes: Different Loss Gates, Different Engineering Headroom}
+\vspace{-0.15cm}
+\begin{center}
+  \includegraphics[width=0.95\textwidth,height=0.66\textheight,keepaspectratio]{../figures/forum_adv04_energy_sankey_waterfall.pdf}
+\end{center}
+\vspace{-0.18cm}
+\begin{columns}[T,onlytextwidth]
+  \begin{column}{0.49\textwidth}
+    \scriptsize\textbf{\color{warmorange}Yo-yo bottleneck:} Cycle duty dead-time ($37\text{--}49\%$ off-reel) plus pulsed storage / double conversion ($23\text{--}25\%$ of mechanical output) absorb over half of peak reel-out power.
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \scriptsize\textbf{\color{accentblue}Kite-turbine bottleneck:} Shaft-tilt and blade-bank projection ($\cos^{2.65}$, $\approx 31\%$), wide-bay rope drag, and wake ($10\text{--}13\%$), followed by clean $85.7\%$ single-pass electrical conversion.
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =============================================================================
+% SLIDE 6: Second-Life Soft-Wing Lifter Benchmark & Safety Context
+% =============================================================================
+\begin{frame}{Second-Life Soft-Wing Benchmark: Circling-Cone Optimum \& Honest Safety Boundary}
+\vspace{-0.15cm}
+\begin{center}
+  \includegraphics[width=0.94\textwidth,height=0.61\textheight,keepaspectratio]{../figures/fig02_circling_cone_elevation.pdf}
+\end{center}
+\vspace{-0.16cm}
+\begin{columns}[T,onlytextwidth]
+  \begin{column}{0.52\textwidth}
+    \scriptsize\textbf{\color{accentblue}Analytical second-life finding (Falcon / PN-14):} Parking fixed-tether $\pm 7.5^\circ$ loops $5^\circ$ below each rig's tension-cap knee simultaneously maximises vertical lift and minimises ripple ($62.5^\circ$: $30.0\ \mathrm{kN}$ / $12.0\%$; $57.5^\circ$: $49.9\ \mathrm{kN}$ / $14.5\%$).
+  \end{column}
+  \begin{column}{0.45\textwidth}
+    \scriptsize\textbf{\color{warmorange}Standing safety caveat:} We use circling soft wings here as a matched-tension benchmark against yo-yo data. In live Windswept hardware above $\sim 10\ \mathrm{kW}$, active traction kites raise safety concerns; our practical lift path investigates stacked rotary (autogyro) lifters.
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =============================================================================
+% SLIDE 7: Multi-Rotor Stacking - Mass Minimum & Wake Leverage
+% =============================================================================
+\begin{frame}{Multi-Rotor Stacking: Compact Rings Unlock Mass Savings; Wake Bounds Power}
+\vspace{-0.12cm}
+\begin{columns}[T,onlytextwidth]
+  \begin{column}{0.66\textwidth}
+    \includegraphics[width=\textwidth,height=0.77\textheight,keepaspectratio]{../figures/fig04_mass_optimum_and_wake_isolation.pdf}
+  \end{column}
+  \begin{column}{0.32\textwidth}
+    \vspace{0.15em}
+    {\footnotesize\bfseries\color{accentblue}Ring-radius scaling ($r_{\mathrm{hub}}^4$ drag)}\\
+    {\scriptsize Large uniform rings ($14.5\text{--}17.5\ \mathrm{m}$) cause heavy wide-bay tether drag and monotonic mass growth to $2.1\text{--}4.0\ \mathrm{t}$. Shrinking to $9 / 11\ \mathrm{m}$ cuts tether drag by $\approx 85\%$.\par}
+    \vspace{0.45em}
+    {\footnotesize\bfseries\color{forest}Aloft mass optimum appears}\\
+    {\scriptsize Annulus blade mass drops ($1/N^2$) faster than compact ring additions: net aloft mass drops \textbf{$-28\%$ at Falcon $N=3$} ($924\ \mathrm{kg}$) and \textbf{$-12\%$ at PN-14 $N=2$} ($1,527\ \mathrm{kg}$).\par}
+    \vspace{0.45em}
+    {\footnotesize\bfseries\color{warmorange}Exact wake leverage: $\pm 10\text{--}13\%$}\\
+    {\scriptsize Freezing $p_d=0.85$ blades isolates wake inflow cleanly. Without wake ($p_d=1.0$), $N=2$ ($61.1 / 123.8\ \mathrm{kW}$) matches $N=1$ ($61.9 / 127.1\ \mathrm{kW}$) within \textbf{$1.3\text{--}2.6\%$}.\par}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% =============================================================================
+% SLIDE 8: Multi-Objective Structural Reality & High-Wind Limits
+% =============================================================================
+\begin{frame}{Structural Reality: Multi-Rotor Twist Drop ($4\times$) \& High-Wind Binding Order}
+\vspace{-0.15cm}
+\begin{center}
+  \includegraphics[width=0.95\textwidth,height=0.59\textheight,keepaspectratio]{../figures/forum_adv03_parallel_coordinates.pdf}
+\end{center}
+\vspace{-0.12cm}
+\noindent\colorbox{cardbg}{%
+\parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+\scriptsize
+\textbf{\color{accentblue}Off-design $4\text{--}17\ \mathrm{m/s}$ binding sequence (frozen hardware, 96/96 wind + 16/16 tip-cap runs PASS, zero slack):}
+\textbf{(1)~Tether tension FoS binds first} ($5.0 \to 2.27$ at $15\ \mathrm{m/s}$, $2.01$ at $17\ \mathrm{m/s}$ on Falcon $N=1$);
+\textbf{(2)~Acoustic tip speed ($72\ \mathrm{m/s}$) never binds inside the AEP band} ($v_{\mathrm{tip}} \le 69.4\ \mathrm{m/s}$ at $\lambda \approx 4.6$);
+\textbf{(3)~Ring buckling ($\mathrm{FoS} > 8$) and torsional collapse ($\tau/\tau_{\mathrm{cap}} < 0.20$) retain large headroom;}
+\textbf{(4)~Active-winch backline stays cleanly taut ($13\text{--}36\ \mathrm{kN}$)} across every wind speed.
+}}
+\end{frame}
+
+% =============================================================================
+% SLIDE 9: Honest Market, Lifecycle & OPEX Ledger
+% =============================================================================
+\begin{frame}{Honest Market \& Lifecycle Ledger for IEA Task 48 WP1}
+\vspace{0.05cm}
+\scriptsize
+\begin{tabularx}{\textwidth}{>{\bfseries}l Y Y}
+\toprule
+Market / Engineering Factor & Yo-Yo Class Device (Mode A) & Coaxial TRPT Kite Turbine (Mode B) \\
+\midrule
+Best wind \& scale market & Low-to-moderate wind utility sites ($\bar{V} = 6\text{--}8\ \mathrm{m/s}$, $60\text{--}200+\ \mathrm{kN}$) & Small-to-medium systems ($<10\ \mathrm{kN}$, $3\times\text{--}8\times$ $\psi_T$) and high-wind coastal/island utility sites ($\bar{V} \ge 8\text{--}10\ \mathrm{m/s}$) \\
+\addlinespace[3pt]
+Power quality \& grid tie & Pulsed reel-out / reel-in ($50\text{--}75\%$ duty); requires active energy buffer ($\eta_{\mathrm{dt}} \approx 77.4\%$) & Continuous rotary shaft torque ($100\%$ duty); single-pass generator + inverter ($\eta_{\mathrm{dt}} \approx 85.7\%$) \\
+\addlinespace[3pt]
+Airborne mass ($34\text{--}60\ \mathrm{kN}$) & Very light: $65\text{--}95\ \mathrm{kg}$ (soft kite + control pod) & Heavy: $924\text{--}1,281\ \mathrm{kg}$ (Falcon) and $1,527\text{--}1,777\ \mathrm{kg}$ (PN-14); uses $29\text{--}41\%$ of sky-anchor vertical lift \\
+\addlinespace[3pt]
+Ground footprint & Single reversing winch foundation carrying $T_{\mathrm{op}}$ & Two ground points: continuous PTO + active-winch backline anchor ($13\text{--}25\ \mathrm{kN}$ at design wind) \\
+\addlinespace[3pt]
+Tether wear \& OPEX driver & Continuous high-tension CBOS and drum spooling every $60\text{--}120\ \mathrm{s}$ ($\approx 48\%$ of OPEX in Ampyx AP-4 roadmap) & Zero reeling on main lifting line; sustained HMPE creep + continuous swivel/PTO bearings (budgeted as annual rotor-set and line-set swap-out) \\
+\addlinespace[3pt]
+Operational challenge & High-bandwidth crosswind flight control, reversing winch/level-wind, autonomous launch/land & Rigging/launch/recovery of multi-ring bladed tensile stack; maintaining positive lift preload in gusts and depower \\
+\bottomrule
+\end{tabularx}
+\end{frame}
+
+% =============================================================================
+% SLIDE 10: Open Problems & Collaboration Hooks for IEA Task 48
+% =============================================================================
+\begin{frame}{Open Problems \& Collaboration Hooks for IEA Wind Task 48}
+\vspace{-0.15cm}
+\begin{center}
+  \includegraphics[width=0.95\textwidth,height=0.51\textheight,keepaspectratio]{../figures/fig08_future_design_levers.pdf}
+\end{center}
+\vspace{-0.15cm}
+\begin{columns}[T,onlytextwidth]
+  \begin{column}{0.48\textwidth}
+    \scriptsize
+    \textbf{\color{accentblue}1. WP1 Resource \& LCOE Mapping:} Run our verified power curves across real European wind-atlas layers (inland vs coastal/island shear, generator-rating sensitivity, OPEX swap-out vs CBOS).\\[0.25em]
+    \textbf{\color{warmorange}2. Coaxial Multi-Rotor Wake Validation:} Wake inflow carries $\pm 10\text{--}13\%$ leverage, making it a prime target for free-vortex, CFD, and field-test cross-validation.
+  \end{column}
+  \begin{column}{0.49\textwidth}
+    \scriptsize
+    \textbf{\color{forest}3. Next-Gen Structural Levers:} Quantify net mass/drag gains of the 80:20 outboard blade split (with knuckle bending), conical shear ring taper, far-anchored backlines, and rotary lifters.\\[0.25em]
+    \textbf{\color{inkdark}4. Open Provenance Ready to Share:} All 138 ODE runs, 112-check harness suite, AEP scripts, and vector figures reproduce directly from \texttt{awes-tension-performance} + \texttt{KiteTurbineDynamics.jl} (\texttt{8bedc955}).
+  \end{column}
+\end{columns}
+\end{frame}
+
+\end{document}

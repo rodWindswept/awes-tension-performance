@@ -11,13 +11,13 @@
 #   3. stage3_ktd_multirotor_diagnostic.csv — Suite D (n_rot=1,2,3 KTD.jl coaxial stack diagnostic)
 #
 # Usage:
-#   cd /home/rod/Documents/GitHub/KiteTurbineDynamics.jl
-#   DISPLAY=:77 scripts/ktd-julia /home/rod/Documents/GitHub/awes-tension-performance/simulations/run_stage3_ktd_campaign.jl [--only all|designs|elevation|multirotor] [--active|--passive] [--dry-run]
+#   cd path/to/KiteTurbineDynamics.jl
+#   xvfb-run -a scripts/ktd-julia ../awes-tension-performance/simulations/run_stage3_ktd_campaign.jl [--only all|designs|elevation|multirotor] [--active|--passive] [--dry-run]
 
 using KiteTurbineDynamics, Printf, LinearAlgebra, Dates
 
-const KTD_ROOT = "/home/rod/Documents/GitHub/KiteTurbineDynamics.jl"
-const STUDY_ROOT = "/home/rod/Documents/GitHub/awes-tension-performance"
+const STUDY_ROOT = abspath(joinpath(@__DIR__, ".."))
+const KTD_ROOT = get(ENV, "KTD_ROOT", abspath(joinpath(STUDY_ROOT, "..", "KiteTurbineDynamics.jl")))
 const DATA_DIR = joinpath(STUDY_ROOT, "data")
 
 include(joinpath(KTD_ROOT, "scripts", "ode_gate_v13.jl"))

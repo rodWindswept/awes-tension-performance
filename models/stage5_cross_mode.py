@@ -6,7 +6,7 @@
 # Output: data/stage5_cross_mode.csv (idempotent).
 import csv, json, os, subprocess
 
-ROOT = "/home/rod/Documents/GitHub/awes-tension-performance"
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DATA = os.path.join(ROOT, "data")
 OUT = os.path.join(DATA, "stage5_cross_mode.csv")
 

@@ -3,7 +3,7 @@
 # (simulations/run_stage3_ktd_campaign.jl).
 #
 # Run from the KTD repo root:
-#   xvfb-run -a scripts/ktd-julia /home/rod/Documents/GitHub/awes-tension-performance/simulations/check_stage6_harness.jl
+#   xvfb-run -a scripts/ktd-julia ../awes-tension-performance/simulations/check_stage6_harness.jl
 #
 # Every testset below exercises real physical/structural contracts and will fail
 # if the underlying harness or KTD sizing convention regresses:
@@ -24,7 +24,7 @@
 #      altitude wind shear, reads each ring's local wind (lower than hub wind
 #      under shear), and reads each ring's own angular velocity omega[ring_ri].
 
-include("/home/rod/Documents/GitHub/awes-tension-performance/simulations/run_stage3_ktd_campaign.jl")
+include(joinpath(@__DIR__, "run_stage3_ktd_campaign.jl"))
 using Test
 
 const FALCON_T = 34335.0   # N

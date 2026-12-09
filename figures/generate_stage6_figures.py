@@ -7,7 +7,7 @@ Includes an automated Matplotlib artist bounding-box overlap detector to catch
 any text-on-text or legend-on-text collisions before visual review.
 
 Run:
-    /home/rod/.hermes/hermes-agent/venv/bin/python3 figures/generate_stage6_figures.py
+    python3 figures/generate_stage6_figures.py
 """
 
 from __future__ import annotations

@@ -24,7 +24,7 @@
 
 using KiteTurbineDynamics, Printf
 
-const STUDY_ROOT = "/home/rod/Documents/GitHub/awes-tension-performance"
+const STUDY_ROOT = abspath(joinpath(@__DIR__, ".."))
 include(joinpath(STUDY_ROOT, "simulations", "run_stage3_ktd_campaign.jl"))
 
 const T_OVER_D = 0.055

@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this dataset, manuscript, figures, or simulation harness, please cite it as below."
+title: "Single-Line Tension Performance of Yo-Yo Class Devices and Coaxial Kite Turbines"
+type: dataset
+authors:
+  - family-names: "Read"
+    given-names: "Rod"
+    affiliation: "Windswept & Interesting Ltd"
+date-released: "2026-12-09"
+version: "1.0.0"
+license: "MIT"
+repository-code: "https://github.com/rodWindswept/awes-tension-performance"
+keywords:
+  - airborne wind energy
+  - kite turbine
+  - TRPT
+  - tensile rotary power transmission
+  - yo-yo pumping cycle
+  - annual energy production
+  - multi-rotor wind energy
+references:
+  - type: software
+    title: "KiteTurbineDynamics.jl"
+    authors:
+      - family-names: "Read"
+        given-names: "Rod"
+        affiliation: "Windswept & Interesting Ltd"
+    repository-code: "https://github.com/rodWindswept/KiteTurbineDynamics.jl"
+    commit: "8bedc95524b610fa9bed77f024a236a7d1ec6294"
