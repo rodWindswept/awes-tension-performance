@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AWES Live Physics Animator — Yo-Yo vs Coaxial Kite Turbine (KTD 8bedc955)</title>
+<style>
+  :root {
+    --fg: var(--foreground, #0f172a);
+    --muted: var(--muted-foreground, #475569);
+    --acc: var(--accent, #0072B2);
+    --bdr: var(--border, #cbd5e1);
+    --surface: var(--card, rgba(248, 250, 252, 0.92));
+    --orange: #D55E00;
+    --blue: #0072B2;
+    --green: #009E73;
+    --red: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "DejaVu Sans", sans-serif;
+    font-size: 13px;
+    line-height: 1.35;
+    padding: 4px 2px 8px 2px;
+  }
+  body.standalone {
+    background: #f8fafc;
+    max-width: 1060px;
+    margin: 18px auto 28px auto;
+    padding: 0 16px;
+  }
+  .standalone-hdr {
+    display: none;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--blue);
+  }
+  body.standalone .standalone-hdr { display: flex; }
+  .standalone-hdr h1 { margin: 0; font-size: 18px; color: #0f172a; }
+  .standalone-links { display: flex; gap: 12px; font-size: 12.5px; font-weight: 600; }
+  .standalone-links a { color: var(--blue); text-decoration: none; }
+  .standalone-links a:hover { text-decoration: underline; }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--bdr);
+    border-radius: 8px;
+    background: var(--surface);
+    margin-bottom: 8px;
+  }
+  .grp {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .grp-lbl {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-right: 2px;
+  }
+  button {
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--bdr);
+    background: transparent;
+    color: var(--fg);
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  button:hover { border-color: var(--blue); }
+  button.active {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #ffffff;
+  }
+  button.play-btn {
+    background: var(--green);
+    border-color: var(--green);
+    color: #ffffff;
+    min-width: 82px;
+  }
+  button.play-btn.paused {
+    background: var(--orange);
+    border-color: var(--orange);
+  }
+  .slider-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 190px;
+    min-width: 170px;
+  }
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--blue);
+    cursor: pointer;
+  }
+  .wind-readout {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    min-width: 68px;
+    text-align: right;
+    color: var(--blue);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.12fr 1fr;
+    gap: 8px;
+    align-items: stretch;
+  }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .panel {
+    border: 1px solid var(--bdr);
+    border-radius: 8px;
+    background: var(--surface);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .panel-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--fg);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+  .badge-kt { background: rgba(0, 158, 115, 0.16); color: #047857; }
+  .badge-yy { background: rgba(213, 94, 0, 0.16); color: #9a3412; }
+  canvas {
+    width: 100%;
+    display: block;
+    border-radius: 6px;
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  @media (max-width: 560px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+  }
+  .kpi {
+    border: 1px solid var(--bdr);
+    border-radius: 6px;
+    padding: 5px 7px;
+    background: rgba(127, 127, 127, 0.04);
+  }
+  .kpi-k { font-size: 10px; color: var(--muted); font-weight: 600; }
+  .kpi-v { font-size: 13.5px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 1px; }
+  .kpi-s { font-size: 10px; color: var(--muted); }
+  .bars {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+    margin-top: 2px;
+  }
+  .bar-row { display: flex; flex-direction: column; gap: 2px; }
+  .bar-hdr { display: flex; justify-content: space-between; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+  .bar-trk { height: 7px; border-radius: 999px; background: rgba(148, 163, 184, 0.25); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.08s linear; }
+  .foot {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+</style>
+</head>
+<body>
+
+<div class="standalone-hdr">
+  <h1>Single-Line AWES Tension Performance — Live Physics Explorer</h1>
+  <div class="standalone-links">
+    <a href="../paper/manuscript.pdf">Paper (PDF)</a>
+    <a href="../slides/iea_task48_wp1_deck.pdf">IEA Task 48 Slides</a>
+    <a href="https://github.com/rodWindswept/awes-tension-performance">GitHub Dataset</a>
+    <a href="https://windswept.energy">windswept.energy</a>
+  </div>
+</div>
+
+<div class="toolbar">
+  <button id="playBtn" class="play-btn">⏸ Pause</button>
+  <div class="slider-wrap">
+    <span class="grp-lbl">Wind</span>
+    <input id="windSlider" type="range" min="4.0" max="15.0" step="0.05" value="10.0" />
+    <span id="windVal" class="wind-readout">10.0 m/s</span>
+  </div>
+  <div class="grp" id="rigGrp">
+    <span class="grp-lbl">Rig</span>
+    <button data-rig="falcon" class="active">Falcon 34 kN</button>
+    <button data-rig="pn14">PN-14 60 kN</button>
+  </div>
+  <div class="grp" id="nGrp">
+    <span class="grp-lbl">Rotors</span>
+    <button data-n="1" class="active">N=1</button>
+    <button data-n="2">N=2</button>
+    <button data-n="3">N=3</button>
+    <button data-n="4">N=4</button>
+  </div>
+  <div class="grp" id="wakeGrp">
+    <span class="grp-lbl">Wake</span>
+    <button data-wake="nowake">1.00</button>
+    <button data-wake="base85" class="active">0.85</button>
+    <button data-wake="strong70">0.70</button>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="panel">
+    <div class="panel-title">
+      <span>Live Kinematics: Pulsed Yo-Yo vs Continuous Coaxial TRPT</span>
+      <span id="phaseBadge" class="badge badge-kt">Continuous shaft</span>
+    </div>
+    <canvas id="physCanvas" data-h="380" style="height:380px;"></canvas>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">
+      <span>Live Electrical Power Race (4–15 m/s, Frozen Hardware)</span>
+      <span id="ratioBadge" class="badge badge-yy">ψ_T ratio: 0.78×</span>
+    </div>
+    <canvas id="curveCanvas" data-h="218" style="height:218px;"></canvas>
+
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-k">Kite Turbine P_e</div><div id="kPe" class="kpi-v" style="color:var(--blue)">53.1 kW</div><div id="kPsi" class="kpi-s">1.55 W/N</div></div>
+      <div class="kpi"><div class="kpi-k">Yo-Yo Class I P_e</div><div id="kYy" class="kpi-v" style="color:var(--orange)">69.8 kW</div><div id="kYyPsi" class="kpi-s">1.99 W/N</div></div>
+      <div class="kpi"><div class="kpi-k">Aloft Mass / Twist</div><div id="kMass" class="kpi-v">1,281 kg</div><div id="kTwist" class="kpi-s">Δα = 114.6°</div></div>
+      <div class="kpi"><div class="kpi-k">AEP @ 8 m/s</div><div id="kAep" class="kpi-v" style="color:var(--green)">393 MWh/yr</div><div id="kAepPct" class="kpi-s">108% of yo-yo</div></div>
+    </div>
+
+    <div class="bars">
+      <div class="bar-row">
+        <div class="bar-hdr"><span>Tip speed (cap 72 m/s)</span><strong id="bTipTxt">46.0 m/s</strong></div>
+        <div class="bar-trk"><div id="bTip" class="bar-fill" style="background:var(--blue);width:64%"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-hdr"><span>Tether FoS (floor 1.5)</span><strong id="bFosTxt">3.09</strong></div>
+        <div class="bar-trk"><div id="bFos" class="bar-fill" style="background:var(--green);width:62%"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-hdr"><span>Torque collapse τ/τ_cap</span><strong id="bTauTxt">0.122</strong></div>
+        <div class="bar-trk"><div id="bTau" class="bar-fill" style="background:var(--green);width:18%"></div></div>
+      </div>
+      <div class="bar-row">
+        <div class="bar-hdr"><span>Shaft ω / Clearance</span><strong id="bOmTxt">3.25 rad/s · 32.6 m</strong></div>
+        <div class="bar-trk"><div id="bOm" class="bar-fill" style="background:#0284c7;width:54%"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="foot">
+  <span>Data source: <strong>KiteTurbineDynamics.jl 8bedc955</strong> (96/96 ODE wind sweep + 18/18 fixed-blade wake + Stage 2 Class I yo-yo, zero sustained slack).</span>
+  <span>Click any control or drag the wind slider to scrub live.</span>
+</div>
+
+<script>
+if (window.self === window.top) {
+  document.body.classList.add("standalone");
+}
+const DATA = {"kt":{"falcon":{"1":[{"v":4.0,"p_elec":3.32,"p_mech":3.87,"psi_e":0.097,"omega":1.289,"v_tip":18.28,"tsr":4.57,"fos_teth":5.0,"fos_ring":11.15,"tau_rat":0.028,"twist":24.1,"m_net":1280.7,"clear":32.9,"winch_kN":12.89,"t_lift_kN":34.335,"theta":62.5},{"v":5.0,"p_elec":6.54,"p_mech":7.62,"psi_e":0.19,"omega":1.615,"v_tip":22.91,"tsr":4.58,"fos_teth":4.53,"fos_ring":11.06,"tau_rat":0.042,"twist":37.7,"m_net":1280.7,"clear":32.9,"winch_kN":13.16,"t_lift_kN":34.335,"theta":62.5},{"v":6.0,"p_elec":11.32,"p_mech":13.2,"psi_e":0.33,"omega":1.94,"v_tip":27.52,"tsr":4.59,"fos_teth":4.08,"fos_ring":10.93,"tau_rat":0.057,"twist":53.1,"m_net":1280.7,"clear":32.9,"winch_kN":13.37,"t_lift_kN":34.335,"theta":62.5},{"v":7.0,"p_elec":18.02,"p_mech":21.02,"psi_e":0.525,"omega":2.265,"v_tip":32.13,"tsr":4.59,"fos_teth":3.63,"fos_ring":10.47,"tau_rat":0.074,"twist":69.4,"m_net":1280.7,"clear":32.9,"winch_kN":13.54,"t_lift_kN":34.335,"theta":62.5},{"v":8.0,"p_elec":26.45,"p_mech":30.85,"psi_e":0.77,"omega":2.574,"v_tip":36.51,"tsr":4.56,"fos_teth":3.26,"fos_ring":10.48,"tau_rat":0.089,"twist":84.4,"m_net":1280.7,"clear":34.3,"winch_kN":17.43,"t_lift_kN":34.335,"theta":62.5},{"v":9.0,"p_elec":38.47,"p_mech":44.87,"psi_e":1.12,"omega":2.916,"v_tip":41.36,"tsr":4.6,"fos_teth":3.72,"fos_ring":9.86,"tau_rat":0.106,"twist":100.5,"m_net":1280.7,"clear":32.8,"winch_kN":13.71,"t_lift_kN":34.335,"theta":62.5},{"v":10.0,"p_elec":53.1,"p_mech":61.94,"psi_e":1.547,"omega":3.245,"v_tip":46.04,"tsr":4.6,"fos_teth":3.09,"fos_ring":9.84,"tau_rat":0.122,"twist":114.6,"m_net":1280.7,"clear":32.6,"winch_kN":13.06,"t_lift_kN":34.335,"theta":62.5},{"v":11.0,"p_elec":70.78,"p_mech":82.56,"psi_e":2.062,"omega":3.572,"v_tip":50.67,"tsr":4.61,"fos_teth":2.98,"fos_ring":9.19,"tau_rat":0.137,"twist":128.0,"m_net":1280.7,"clear":32.4,"winch_kN":13.2,"t_lift_kN":34.335,"theta":62.5},{"v":12.0,"p_elec":92.0,"p_mech":107.3,"psi_e":2.679,"omega":3.898,"v_tip":55.29,"tsr":4.61,"fos_teth":2.87,"fos_ring":9.17,"tau_rat":0.151,"twist":140.4,"m_net":1280.7,"clear":32.4,"winch_kN":13.2,"t_lift_kN":34.335,"theta":62.5},{"v":13.0,"p_elec":117.64,"p_mech":137.21,"psi_e":3.426,"omega":4.228,"v_tip":59.98,"tsr":4.61,"fos_teth":2.62,"fos_ring":8.54,"tau_rat":0.165,"twist":152.2,"m_net":1280.7,"clear":32.2,"winch_kN":13.04,"t_lift_kN":34.335,"theta":62.5},{"v":14.0,"p_elec":147.18,"p_mech":171.66,"psi_e":4.286,"omega":4.556,"v_tip":64.62,"tsr":4.62,"fos_teth":2.43,"fos_ring":8.22,"tau_rat":0.177,"twist":162.8,"m_net":1280.7,"clear":32.0,"winch_kN":13.19,"t_lift_kN":34.335,"theta":62.5},{"v":15.0,"p_elec":181.24,"p_mech":211.39,"psi_e":5.279,"omega":4.881,"v_tip":69.24,"tsr":4.62,"fos_teth":2.29,"fos_ring":8.15,"tau_rat":0.188,"twist":172.6,"m_net":1280.7,"clear":32.0,"winch_kN":12.87,"t_lift_kN":34.335,"theta":62.5}],"2":[{"v":4.0,"p_elec":3.0,"p_mech":3.5,"psi_e":0.087,"omega":1.466,"v_tip":17.69,"tsr":4.42,"fos_teth":5.32,"fos_ring":15.27,"tau_rat":0.023,"twist":12.5,"m_net":952.9,"clear":27.7,"winch_kN":15.05,"t_lift_kN":34.335,"theta":62.5},{"v":5.0,"p_elec":5.88,"p_mech":6.86,"psi_e":0.171,"omega":1.833,"v_tip":22.12,"tsr":4.42,"fos_teth":5.2,"fos_ring":14.35,"tau_rat":0.035,"twist":19.7,"m_net":952.9,"clear":27.6,"winch_kN":15.27,"t_lift_kN":34.335,"theta":62.5},{"v":6.0,"p_elec":10.17,"p_mech":11.86,"psi_e":0.296,"omega":2.199,"v_tip":26.54,"tsr":4.42,"fos_teth":4.49,"fos_ring":13.63,"tau_rat":0.048,"twist":28.5,"m_net":952.9,"clear":27.7,"winch_kN":15.39,"t_lift_kN":34.335,"theta":62.5},{"v":7.0,"p_elec":16.16,"p_mech":18.85,"psi_e":0.471,"omega":2.566,"v_tip":30.97,"tsr":4.42,"fos_teth":3.68,"fos_ring":13.26,"tau_rat":0.061,"twist":37.7,"m_net":952.9,"clear":27.7,"winch_kN":15.36,"t_lift_kN":34.335,"theta":62.5},{"v":8.0,"p_elec":24.19,"p_mech":28.21,"psi_e":0.704,"omega":2.934,"v_tip":35.41,"tsr":4.43,"fos_teth":3.24,"fos_ring":13.38,"tau_rat":0.075,"twist":48.1,"m_net":952.9,"clear":27.7,"winch_kN":15.51,"t_lift_kN":34.335,"theta":62.5},{"v":9.0,"p_elec":34.43,"p_mech":40.16,"psi_e":1.003,"omega":3.3,"v_tip":39.82,"tsr":4.42,"fos_teth":3.19,"fos_ring":14.04,"tau_rat":0.089,"twist":58.7,"m_net":952.9,"clear":27.7,"winch_kN":15.53,"t_lift_kN":34.335,"theta":62.5},{"v":10.0,"p_elec":46.63,"p_mech":54.39,"psi_e":1.358,"omega":3.653,"v_tip":44.08,"tsr":4.41,"fos_teth":4.17,"fos_ring":18.35,"tau_rat":0.102,"twist":74.3,"m_net":952.9,"clear":28.2,"winch_kN":18.88,"t_lift_kN":34.335,"theta":62.5},{"v":11.0,"p_elec":63.24,"p_mech":73.76,"psi_e":1.842,"omega":4.041,"v_tip":48.76,"tsr":4.43,"fos_teth":2.72,"fos_ring":12.88,"tau_rat":0.116,"twist":77.7,"m_net":952.9,"clear":27.5,"winch_kN":15.33,"t_lift_kN":34.335,"theta":62.5},{"v":12.0,"p_elec":82.44,"p_mech":96.16,"psi_e":2.401,"omega":4.415,"v_tip":53.27,"tsr":4.44,"fos_teth":2.42,"fos_ring":14.14,"tau_rat":0.129,"twist":88.2,"m_net":952.9,"clear":27.3,"winch_kN":15.85,"t_lift_kN":34.335,"theta":62.5},{"v":13.0,"p_elec":104.55,"p_mech":121.94,"psi_e":3.045,"omega":4.778,"v_tip":57.66,"tsr":4.44,"fos_teth":2.29,"fos_ring":14.19,"tau_rat":0.141,"twist":97.2,"m_net":952.9,"clear":27.4,"winch_kN":15.91,"t_lift_kN":34.335,"theta":62.5},{"v":14.0,"p_elec":129.72,"p_mech":151.3,"psi_e":3.778,"omega":5.135,"v_tip":61.96,"tsr":4.43,"fos_teth":2.82,"fos_ring":13.27,"tau_rat":0.151,"twist":108.0,"m_net":952.9,"clear":27.6,"winch_kN":17.71,"t_lift_kN":34.335,"theta":62.5},{"v":15.0,"p_elec":161.53,"p_mech":188.4,"psi_e":4.704,"omega":5.522,"v_tip":66.63,"tsr":4.44,"fos_teth":2.26,"fos_ring":11.81,"tau_rat":0.162,"twist":113.5,"m_net":952.9,"clear":27.1,"winch_kN":16.38,"t_lift_kN":34.335,"theta":62.5}],"3":[{"v":4.0,"p_elec":2.95,"p_mech":3.44,"psi_e":0.086,"omega":1.566,"v_tip":17.58,"tsr":4.35,"fos_teth":5.8,"fos_ring":16.51,"tau_rat":0.022,"twist":7.6,"m_net":924.3,"clear":19.7,"winch_kN":16.41,"t_lift_kN":34.335,"theta":62.5},{"v":5.0,"p_elec":5.77,"p_mech":6.73,"psi_e":0.168,"omega":1.96,"v_tip":22.0,"tsr":4.35,"fos_teth":5.05,"fos_ring":16.5,"tau_rat":0.033,"twist":11.8,"m_net":924.3,"clear":19.7,"winch_kN":16.41,"t_lift_kN":34.335,"theta":62.5},{"v":6.0,"p_elec":9.99,"p_mech":11.65,"psi_e":0.291,"omega":2.353,"v_tip":26.42,"tsr":4.35,"fos_teth":4.34,"fos_ring":16.2,"tau_rat":0.046,"twist":17.5,"m_net":924.3,"clear":19.8,"winch_kN":16.57,"t_lift_kN":34.335,"theta":62.5},{"v":7.0,"p_elec":15.85,"p_mech":18.49,"psi_e":0.462,"omega":2.745,"v_tip":30.81,"tsr":4.35,"fos_teth":3.77,"fos_ring":15.88,"tau_rat":0.059,"twist":23.5,"m_net":924.3,"clear":19.8,"winch_kN":16.55,"t_lift_kN":34.335,"theta":62.5},{"v":8.0,"p_elec":23.66,"p_mech":27.6,"psi_e":0.689,"omega":3.137,"v_tip":35.22,"tsr":4.35,"fos_teth":3.32,"fos_ring":15.52,"tau_rat":0.072,"twist":30.2,"m_net":924.3,"clear":19.9,"winch_kN":16.58,"t_lift_kN":34.335,"theta":62.5},{"v":9.0,"p_elec":33.72,"p_mech":39.33,"psi_e":0.982,"omega":3.53,"v_tip":39.62,"tsr":4.35,"fos_teth":2.9,"fos_ring":15.01,"tau_rat":0.085,"twist":37.7,"m_net":924.3,"clear":19.8,"winch_kN":16.57,"t_lift_kN":34.335,"theta":62.5},{"v":10.0,"p_elec":46.35,"p_mech":54.06,"psi_e":1.35,"omega":3.923,"v_tip":44.03,"tsr":4.36,"fos_teth":2.57,"fos_ring":14.1,"tau_rat":0.098,"twist":43.8,"m_net":924.3,"clear":19.9,"winch_kN":16.12,"t_lift_kN":34.335,"theta":62.5},{"v":11.0,"p_elec":61.76,"p_mech":72.04,"psi_e":1.799,"omega":4.317,"v_tip":48.46,"tsr":4.36,"fos_teth":2.36,"fos_ring":14.45,"tau_rat":0.111,"twist":52.2,"m_net":924.3,"clear":19.8,"winch_kN":16.7,"t_lift_kN":34.335,"theta":62.5},{"v":12.0,"p_elec":79.96,"p_mech":93.27,"psi_e":2.329,"omega":4.705,"v_tip":52.81,"tsr":4.35,"fos_teth":2.24,"fos_ring":14.32,"tau_rat":0.122,"twist":59.5,"m_net":924.3,"clear":19.9,"winch_kN":16.53,"t_lift_kN":34.335,"theta":62.5},{"v":13.0,"p_elec":101.97,"p_mech":118.93,"psi_e":2.97,"omega":5.102,"v_tip":57.27,"tsr":4.36,"fos_teth":2.09,"fos_ring":14.45,"tau_rat":0.134,"twist":65.4,"m_net":924.3,"clear":19.8,"winch_kN":16.4,"t_lift_kN":34.335,"theta":62.5},{"v":14.0,"p_elec":127.46,"p_mech":148.66,"psi_e":3.712,"omega":5.496,"v_tip":61.69,"tsr":4.36,"fos_teth":2.1,"fos_ring":13.52,"tau_rat":0.144,"twist":72.5,"m_net":924.3,"clear":19.7,"winch_kN":16.84,"t_lift_kN":34.335,"theta":62.5},{"v":15.0,"p_elec":157.96,"p_mech":184.24,"psi_e":4.601,"omega":5.898,"v_tip":66.21,"tsr":4.37,"fos_teth":2.2,"fos_ring":12.35,"tau_rat":0.154,"twist":78.6,"m_net":924.3,"clear":19.6,"winch_kN":16.99,"t_lift_kN":34.335,"theta":62.5}],"4":[{"v":4.0,"p_elec":2.89,"p_mech":3.37,"psi_e":0.084,"omega":1.617,"v_tip":17.5,"tsr":4.29,"fos_teth":6.04,"fos_ring":15.71,"tau_rat":0.023,"twist":3.8,"m_net":968.6,"clear":11.5,"winch_kN":16.21,"t_lift_kN":34.335,"theta":62.5},{"v":5.0,"p_elec":5.65,"p_mech":6.59,"psi_e":0.165,"omega":2.022,"v_tip":21.88,"tsr":4.29,"fos_teth":5.35,"fos_ring":15.63,"tau_rat":0.035,"twist":6.2,"m_net":968.6,"clear":11.5,"winch_kN":16.23,"t_lift_kN":34.335,"theta":62.5},{"v":6.0,"p_elec":9.83,"p_mech":11.47,"psi_e":0.286,"omega":2.428,"v_tip":26.28,"tsr":4.29,"fos_teth":4.43,"fos_ring":16.59,"tau_rat":0.048,"twist":9.5,"m_net":968.6,"clear":11.5,"winch_kN":16.4,"t_lift_kN":34.335,"theta":62.5},{"v":7.0,"p_elec":15.68,"p_mech":18.28,"psi_e":0.457,"omega":2.835,"v_tip":30.69,"tsr":4.29,"fos_teth":3.81,"fos_ring":15.93,"tau_rat":0.061,"twist":13.1,"m_net":968.6,"clear":11.5,"winch_kN":16.34,"t_lift_kN":34.335,"theta":62.5},{"v":8.0,"p_elec":22.99,"p_mech":26.81,"psi_e":0.67,"omega":3.219,"v_tip":34.84,"tsr":4.27,"fos_teth":3.86,"fos_ring":18.91,"tau_rat":0.074,"twist":25.2,"m_net":968.6,"clear":11.9,"winch_kN":18.33,"t_lift_kN":34.335,"theta":62.5},{"v":9.0,"p_elec":33.24,"p_mech":38.77,"psi_e":0.968,"omega":3.641,"v_tip":39.41,"tsr":4.29,"fos_teth":3.17,"fos_ring":14.88,"tau_rat":0.089,"twist":21.9,"m_net":968.6,"clear":11.5,"winch_kN":16.1,"t_lift_kN":34.335,"theta":62.5},{"v":10.0,"p_elec":45.58,"p_mech":53.17,"psi_e":1.328,"omega":4.046,"v_tip":43.78,"tsr":4.29,"fos_teth":2.95,"fos_ring":15.5,"tau_rat":0.102,"twist":27.0,"m_net":968.6,"clear":11.5,"winch_kN":16.21,"t_lift_kN":34.335,"theta":62.5},{"v":11.0,"p_elec":59.77,"p_mech":69.71,"psi_e":1.741,"omega":4.428,"v_tip":47.93,"tsr":4.27,"fos_teth":2.98,"fos_ring":17.36,"tau_rat":0.114,"twist":39.0,"m_net":968.6,"clear":11.8,"winch_kN":18.25,"t_lift_kN":34.335,"theta":62.5},{"v":12.0,"p_elec":77.75,"p_mech":90.69,"psi_e":2.264,"omega":4.836,"v_tip":52.33,"tsr":4.27,"fos_teth":2.95,"fos_ring":16.08,"tau_rat":0.126,"twist":43.5,"m_net":968.6,"clear":11.8,"winch_kN":18.56,"t_lift_kN":34.335,"theta":62.5},{"v":13.0,"p_elec":100.55,"p_mech":117.28,"psi_e":2.929,"omega":5.267,"v_tip":57.0,"tsr":4.29,"fos_teth":2.06,"fos_ring":13.53,"tau_rat":0.138,"twist":42.9,"m_net":968.6,"clear":11.4,"winch_kN":16.74,"t_lift_kN":34.335,"theta":62.5},{"v":14.0,"p_elec":125.75,"p_mech":146.67,"psi_e":3.662,"omega":5.675,"v_tip":61.41,"tsr":4.3,"fos_teth":2.18,"fos_ring":12.84,"tau_rat":0.148,"twist":48.1,"m_net":968.6,"clear":11.4,"winch_kN":17.19,"t_lift_kN":34.335,"theta":62.5},{"v":15.0,"p_elec":155.5,"p_mech":181.36,"psi_e":4.529,"omega":6.087,"v_tip":65.88,"tsr":4.3,"fos_teth":1.95,"fos_ring":11.75,"tau_rat":0.158,"twist":52.0,"m_net":968.6,"clear":11.3,"winch_kN":17.1,"t_lift_kN":34.335,"theta":62.5}]},"pn14":{"1":[{"v":4.0,"p_elec":3.97,"p_mech":4.63,"psi_e":0.066,"omega":1.116,"v_tip":18.15,"tsr":4.54,"fos_teth":5.31,"fos_ring":11.53,"tau_rat":0.021,"twist":21.5,"m_net":1736.9,"clear":41.5,"winch_kN":21.9,"t_lift_kN":60.0,"theta":57.5},{"v":5.0,"p_elec":7.81,"p_mech":9.1,"psi_e":0.13,"omega":1.399,"v_tip":22.73,"tsr":4.55,"fos_teth":4.85,"fos_ring":11.42,"tau_rat":0.031,"twist":33.5,"m_net":1736.9,"clear":41.5,"winch_kN":22.19,"t_lift_kN":60.0,"theta":57.5},{"v":6.0,"p_elec":13.49,"p_mech":15.74,"psi_e":0.225,"omega":1.679,"v_tip":27.29,"tsr":4.55,"fos_teth":4.2,"fos_ring":11.23,"tau_rat":0.043,"twist":47.7,"m_net":1736.9,"clear":41.5,"winch_kN":22.21,"t_lift_kN":60.0,"theta":57.5},{"v":7.0,"p_elec":21.45,"p_mech":25.01,"psi_e":0.357,"omega":1.96,"v_tip":31.86,"tsr":4.55,"fos_teth":3.79,"fos_ring":11.04,"tau_rat":0.057,"twist":63.5,"m_net":1736.9,"clear":41.5,"winch_kN":22.1,"t_lift_kN":60.0,"theta":57.5},{"v":8.0,"p_elec":32.06,"p_mech":37.39,"psi_e":0.534,"omega":2.241,"v_tip":36.43,"tsr":4.55,"fos_teth":3.61,"fos_ring":10.82,"tau_rat":0.071,"twist":80.6,"m_net":1736.9,"clear":41.4,"winch_kN":21.97,"t_lift_kN":60.0,"theta":57.5},{"v":9.0,"p_elec":45.72,"p_mech":53.32,"psi_e":0.762,"omega":2.523,"v_tip":41.01,"tsr":4.56,"fos_teth":3.62,"fos_ring":10.6,"tau_rat":0.085,"twist":98.2,"m_net":1736.9,"clear":41.3,"winch_kN":22.12,"t_lift_kN":60.0,"theta":57.5},{"v":10.0,"p_elec":62.77,"p_mech":73.22,"psi_e":1.046,"omega":2.805,"v_tip":45.59,"tsr":4.56,"fos_teth":3.4,"fos_ring":10.36,"tau_rat":0.1,"twist":115.8,"m_net":1736.9,"clear":41.3,"winch_kN":22.27,"t_lift_kN":60.0,"theta":57.5},{"v":11.0,"p_elec":83.86,"p_mech":97.81,"psi_e":1.398,"omega":3.088,"v_tip":50.19,"tsr":4.56,"fos_teth":3.25,"fos_ring":10.15,"tau_rat":0.114,"twist":133.0,"m_net":1736.9,"clear":41.3,"winch_kN":22.4,"t_lift_kN":60.0,"theta":57.5},{"v":12.0,"p_elec":108.93,"p_mech":127.05,"psi_e":1.815,"omega":3.369,"v_tip":54.75,"tsr":4.56,"fos_teth":3.11,"fos_ring":9.91,"tau_rat":0.128,"twist":149.4,"m_net":1736.9,"clear":41.2,"winch_kN":22.56,"t_lift_kN":60.0,"theta":57.5},{"v":13.0,"p_elec":138.59,"p_mech":161.64,"psi_e":2.31,"omega":3.649,"v_tip":59.31,"tsr":4.56,"fos_teth":3.03,"fos_ring":9.67,"tau_rat":0.142,"twist":165.2,"m_net":1736.9,"clear":41.2,"winch_kN":22.8,"t_lift_kN":60.0,"theta":57.5},{"v":14.0,"p_elec":173.35,"p_mech":202.19,"psi_e":2.889,"omega":3.93,"v_tip":63.88,"tsr":4.56,"fos_teth":2.93,"fos_ring":9.42,"tau_rat":0.155,"twist":180.4,"m_net":1736.9,"clear":41.1,"winch_kN":22.83,"t_lift_kN":60.0,"theta":57.5},{"v":15.0,"p_elec":213.54,"p_mech":249.07,"psi_e":3.559,"omega":4.21,"v_tip":68.43,"tsr":4.56,"fos_teth":2.86,"fos_ring":9.17,"tau_rat":0.167,"twist":195.2,"m_net":1736.9,"clear":41.1,"winch_kN":23.06,"t_lift_kN":60.0,"theta":57.5}],"2":[{"v":4.0,"p_elec":3.52,"p_mech":4.11,"psi_e":0.059,"omega":1.25,"v_tip":17.6,"tsr":4.4,"fos_teth":4.76,"fos_ring":15.3,"tau_rat":0.015,"twist":11.4,"m_net":1527.4,"clear":33.9,"winch_kN":23.26,"t_lift_kN":60.0,"theta":57.5},{"v":5.0,"p_elec":6.9,"p_mech":8.05,"psi_e":0.115,"omega":1.568,"v_tip":22.08,"tsr":4.42,"fos_teth":4.67,"fos_ring":14.88,"tau_rat":0.023,"twist":18.6,"m_net":1527.4,"clear":33.9,"winch_kN":23.38,"t_lift_kN":60.0,"theta":57.5},{"v":6.0,"p_elec":11.93,"p_mech":13.91,"psi_e":0.199,"omega":1.88,"v_tip":26.48,"tsr":4.41,"fos_teth":4.36,"fos_ring":14.12,"tau_rat":0.032,"twist":26.3,"m_net":1527.4,"clear":33.9,"winch_kN":23.65,"t_lift_kN":60.0,"theta":57.5},{"v":7.0,"p_elec":18.95,"p_mech":22.1,"psi_e":0.316,"omega":2.194,"v_tip":30.89,"tsr":4.41,"fos_teth":4.0,"fos_ring":14.2,"tau_rat":0.042,"twist":35.5,"m_net":1527.4,"clear":33.9,"winch_kN":24.08,"t_lift_kN":60.0,"theta":57.5},{"v":8.0,"p_elec":28.32,"p_mech":33.03,"psi_e":0.472,"omega":2.508,"v_tip":35.32,"tsr":4.41,"fos_teth":3.81,"fos_ring":15.31,"tau_rat":0.052,"twist":45.5,"m_net":1527.4,"clear":33.8,"winch_kN":24.23,"t_lift_kN":60.0,"theta":57.5},{"v":9.0,"p_elec":40.41,"p_mech":47.13,"psi_e":0.673,"omega":2.824,"v_tip":39.76,"tsr":4.42,"fos_teth":3.19,"fos_ring":14.28,"tau_rat":0.063,"twist":56.3,"m_net":1527.4,"clear":33.7,"winch_kN":24.48,"t_lift_kN":60.0,"theta":57.5},{"v":10.0,"p_elec":55.45,"p_mech":64.68,"psi_e":0.924,"omega":3.137,"v_tip":44.17,"tsr":4.42,"fos_teth":2.72,"fos_ring":13.02,"tau_rat":0.074,"twist":66.5,"m_net":1527.4,"clear":33.8,"winch_kN":23.24,"t_lift_kN":60.0,"theta":57.5},{"v":11.0,"p_elec":74.01,"p_mech":86.32,"psi_e":1.233,"omega":3.453,"v_tip":48.62,"tsr":4.42,"fos_teth":2.53,"fos_ring":15.35,"tau_rat":0.085,"twist":78.7,"m_net":1527.4,"clear":33.7,"winch_kN":23.86,"t_lift_kN":60.0,"theta":57.5},{"v":12.0,"p_elec":96.4,"p_mech":112.43,"psi_e":1.607,"omega":3.771,"v_tip":53.1,"tsr":4.43,"fos_teth":2.57,"fos_ring":13.36,"tau_rat":0.096,"twist":89.6,"m_net":1527.4,"clear":33.5,"winch_kN":24.24,"t_lift_kN":60.0,"theta":57.5},{"v":13.0,"p_elec":122.33,"p_mech":142.69,"psi_e":2.039,"omega":4.081,"v_tip":57.46,"tsr":4.42,"fos_teth":2.38,"fos_ring":12.87,"tau_rat":0.107,"twist":100.2,"m_net":1527.4,"clear":33.7,"winch_kN":23.32,"t_lift_kN":60.0,"theta":57.5},{"v":14.0,"p_elec":153.16,"p_mech":178.64,"psi_e":2.553,"omega":4.397,"v_tip":61.91,"tsr":4.42,"fos_teth":2.24,"fos_ring":14.91,"tau_rat":0.117,"twist":112.6,"m_net":1527.4,"clear":33.5,"winch_kN":24.86,"t_lift_kN":60.0,"theta":57.5},{"v":15.0,"p_elec":188.17,"p_mech":219.47,"psi_e":3.136,"omega":4.709,"v_tip":66.3,"tsr":4.42,"fos_teth":2.13,"fos_ring":12.9,"tau_rat":0.127,"twist":121.8,"m_net":1527.4,"clear":33.7,"winch_kN":24.11,"t_lift_kN":60.0,"theta":57.5}],"3":[{"v":4.0,"p_elec":3.36,"p_mech":3.91,"psi_e":0.056,"omega":1.329,"v_tip":17.58,"tsr":4.35,"fos_teth":5.22,"fos_ring":15.73,"tau_rat":0.016,"twist":6.8,"m_net":1586.0,"clear":24.0,"winch_kN":23.92,"t_lift_kN":60.0,"theta":57.5},{"v":5.0,"p_elec":6.56,"p_mech":7.65,"psi_e":0.109,"omega":1.654,"v_tip":21.88,"tsr":4.33,"fos_teth":5.24,"fos_ring":14.75,"tau_rat":0.024,"twist":11.0,"m_net":1586.0,"clear":24.1,"winch_kN":23.74,"t_lift_kN":60.0,"theta":57.5},{"v":6.0,"p_elec":11.31,"p_mech":13.2,"psi_e":0.189,"omega":1.989,"v_tip":26.31,"tsr":4.34,"fos_teth":4.64,"fos_ring":14.67,"tau_rat":0.033,"twist":15.2,"m_net":1586.0,"clear":24.1,"winch_kN":23.91,"t_lift_kN":60.0,"theta":57.5},{"v":7.0,"p_elec":17.99,"p_mech":20.99,"psi_e":0.3,"omega":2.321,"v_tip":30.7,"tsr":4.34,"fos_teth":4.2,"fos_ring":14.52,"tau_rat":0.043,"twist":20.5,"m_net":1586.0,"clear":24.1,"winch_kN":23.92,"t_lift_kN":60.0,"theta":57.5},{"v":8.0,"p_elec":26.93,"p_mech":31.41,"psi_e":0.449,"omega":2.653,"v_tip":35.09,"tsr":4.34,"fos_teth":3.91,"fos_ring":14.89,"tau_rat":0.054,"twist":26.5,"m_net":1586.0,"clear":24.0,"winch_kN":24.17,"t_lift_kN":60.0,"theta":57.5},{"v":9.0,"p_elec":38.43,"p_mech":44.83,"psi_e":0.641,"omega":2.986,"v_tip":39.5,"tsr":4.35,"fos_teth":3.39,"fos_ring":15.59,"tau_rat":0.065,"twist":33.2,"m_net":1586.0,"clear":24.0,"winch_kN":24.64,"t_lift_kN":60.0,"theta":57.5},{"v":10.0,"p_elec":52.46,"p_mech":61.18,"psi_e":0.874,"omega":3.314,"v_tip":43.84,"tsr":4.34,"fos_teth":2.91,"fos_ring":15.32,"tau_rat":0.076,"twist":41.0,"m_net":1586.0,"clear":24.0,"winch_kN":24.68,"t_lift_kN":60.0,"theta":57.5},{"v":11.0,"p_elec":69.91,"p_mech":81.54,"psi_e":1.165,"omega":3.646,"v_tip":48.23,"tsr":4.34,"fos_teth":2.55,"fos_ring":14.35,"tau_rat":0.087,"twist":48.1,"m_net":1586.0,"clear":24.0,"winch_kN":24.32,"t_lift_kN":60.0,"theta":57.5},{"v":12.0,"p_elec":90.89,"p_mech":106.01,"psi_e":1.515,"omega":3.979,"v_tip":52.63,"tsr":4.34,"fos_teth":2.61,"fos_ring":15.48,"tau_rat":0.098,"twist":56.4,"m_net":1586.0,"clear":24.0,"winch_kN":24.89,"t_lift_kN":60.0,"theta":57.5},{"v":13.0,"p_elec":115.53,"p_mech":134.75,"psi_e":1.926,"omega":4.309,"v_tip":57.0,"tsr":4.34,"fos_teth":2.18,"fos_ring":14.48,"tau_rat":0.108,"twist":64.4,"m_net":1586.0,"clear":24.0,"winch_kN":24.81,"t_lift_kN":60.0,"theta":57.5},{"v":14.0,"p_elec":144.75,"p_mech":168.83,"psi_e":2.412,"omega":4.645,"v_tip":61.44,"tsr":4.35,"fos_teth":2.07,"fos_ring":15.61,"tau_rat":0.119,"twist":70.5,"m_net":1586.0,"clear":23.9,"winch_kN":24.71,"t_lift_kN":60.0,"theta":57.5},{"v":15.0,"p_elec":177.88,"p_mech":207.47,"psi_e":2.965,"omega":4.974,"v_tip":65.8,"tsr":4.35,"fos_teth":2.3,"fos_ring":14.46,"tau_rat":0.128,"twist":79.1,"m_net":1586.0,"clear":23.9,"winch_kN":25.33,"t_lift_kN":60.0,"theta":57.5}],"4":[{"v":4.0,"p_elec":3.25,"p_mech":3.79,"psi_e":0.054,"omega":1.326,"v_tip":17.0,"tsr":4.17,"fos_teth":5.49,"fos_ring":16.21,"tau_rat":0.013,"twist":4.0,"m_net":1777.2,"clear":13.6,"winch_kN":24.11,"t_lift_kN":60.0,"theta":57.5},{"v":5.0,"p_elec":6.37,"p_mech":7.43,"psi_e":0.106,"omega":1.659,"v_tip":21.27,"tsr":4.18,"fos_teth":5.04,"fos_ring":15.63,"tau_rat":0.02,"twist":5.8,"m_net":1777.2,"clear":13.6,"winch_kN":24.11,"t_lift_kN":60.0,"theta":57.5},{"v":6.0,"p_elec":11.02,"p_mech":12.85,"psi_e":0.184,"omega":1.992,"v_tip":25.55,"tsr":4.18,"fos_teth":4.78,"fos_ring":15.24,"tau_rat":0.028,"twist":8.0,"m_net":1777.2,"clear":13.6,"winch_kN":24.16,"t_lift_kN":60.0,"theta":57.5},{"v":7.0,"p_elec":17.42,"p_mech":20.32,"psi_e":0.29,"omega":2.329,"v_tip":29.86,"tsr":4.19,"fos_teth":4.35,"fos_ring":15.15,"tau_rat":0.036,"twist":10.4,"m_net":1777.2,"clear":13.6,"winch_kN":24.43,"t_lift_kN":60.0,"theta":57.5},{"v":8.0,"p_elec":25.89,"p_mech":30.19,"psi_e":0.431,"omega":2.658,"v_tip":34.09,"tsr":4.19,"fos_teth":3.63,"fos_ring":16.05,"tau_rat":0.045,"twist":14.9,"m_net":1777.2,"clear":13.6,"winch_kN":24.92,"t_lift_kN":60.0,"theta":57.5},{"v":9.0,"p_elec":37.03,"p_mech":43.19,"psi_e":0.617,"omega":2.991,"v_tip":38.35,"tsr":4.19,"fos_teth":3.17,"fos_ring":15.45,"tau_rat":0.054,"twist":18.3,"m_net":1777.2,"clear":13.6,"winch_kN":24.51,"t_lift_kN":60.0,"theta":57.5},{"v":10.0,"p_elec":50.16,"p_mech":58.5,"psi_e":0.836,"omega":3.304,"v_tip":42.37,"tsr":4.16,"fos_teth":3.37,"fos_ring":17.94,"tau_rat":0.063,"twist":31.7,"m_net":1777.2,"clear":14.1,"winch_kN":27.39,"t_lift_kN":60.0,"theta":57.5},{"v":11.0,"p_elec":67.56,"p_mech":78.8,"psi_e":1.126,"omega":3.65,"v_tip":46.8,"tsr":4.18,"fos_teth":2.63,"fos_ring":15.01,"tau_rat":0.072,"twist":28.7,"m_net":1777.2,"clear":13.7,"winch_kN":24.67,"t_lift_kN":60.0,"theta":57.5},{"v":12.0,"p_elec":87.85,"p_mech":102.47,"psi_e":1.464,"omega":3.984,"v_tip":51.09,"tsr":4.18,"fos_teth":2.53,"fos_ring":16.26,"tau_rat":0.081,"twist":33.7,"m_net":1777.2,"clear":13.6,"winch_kN":24.75,"t_lift_kN":60.0,"theta":57.5},{"v":13.0,"p_elec":111.76,"p_mech":130.35,"psi_e":1.863,"omega":4.318,"v_tip":55.36,"tsr":4.18,"fos_teth":2.11,"fos_ring":14.81,"tau_rat":0.09,"twist":38.6,"m_net":1777.2,"clear":13.6,"winch_kN":24.69,"t_lift_kN":60.0,"theta":57.5},{"v":14.0,"p_elec":139.99,"p_mech":163.28,"psi_e":2.333,"omega":4.654,"v_tip":59.67,"tsr":4.19,"fos_teth":2.05,"fos_ring":14.8,"tau_rat":0.098,"twist":42.9,"m_net":1777.2,"clear":13.6,"winch_kN":24.69,"t_lift_kN":60.0,"theta":57.5},{"v":15.0,"p_elec":172.2,"p_mech":200.85,"psi_e":2.87,"omega":4.986,"v_tip":63.93,"tsr":4.19,"fos_teth":2.04,"fos_ring":13.81,"tau_rat":0.106,"twist":48.4,"m_net":1777.2,"clear":13.6,"winch_kN":24.88,"t_lift_kN":60.0,"theta":57.5}]}},"wake_mult":{"falcon":{"1":{"nowake":1.0,"base85":1.0,"strong70":1.0},"2":{"nowake":1.124,"base85":1.0,"strong70":0.9109},"3":{"nowake":1.1038,"base85":1.0,"strong70":0.8624},"4":{"nowake":1.1325,"base85":1.0,"strong70":0.8702}},"pn14":{"1":{"nowake":1.0,"base85":1.0,"strong70":1.0},"2":{"nowake":1.1009,"base85":1.0,"strong70":0.892},"3":{"nowake":1.1201,"base85":1.0,"strong70":0.8777},"4":{"nowake":1.1312,"base85":1.0,"strong70":0.8658}}},"yoyo":{"falcon":[{"v":4.0,"p_elec":6.04,"psi_e":0.172,"duty":0.834,"regime":"cubic_I"},{"v":5.0,"p_elec":11.79,"psi_e":0.337,"duty":0.834,"regime":"cubic_I"},{"v":6.0,"p_elec":20.38,"psi_e":0.582,"duty":0.834,"regime":"cubic_I"},{"v":8.0,"p_elec":46.25,"psi_e":1.321,"duty":0.78,"regime":"tension_cap_II"},{"v":10.0,"p_elec":69.78,"psi_e":1.994,"duty":0.695,"regime":"tension_cap_II"},{"v":12.0,"p_elec":86.74,"psi_e":2.478,"duty":0.616,"regime":"tension_cap_II"},{"v":15.0,"p_elec":101.02,"psi_e":2.886,"duty":0.524,"regime":"tension_cap_II"}],"pn14":[{"v":4.0,"p_elec":10.41,"psi_e":0.174,"duty":0.84,"regime":"cubic_I"},{"v":5.0,"p_elec":20.34,"psi_e":0.339,"duty":0.84,"regime":"cubic_I"},{"v":6.0,"p_elec":35.14,"psi_e":0.586,"duty":0.84,"regime":"cubic_I"},{"v":8.0,"p_elec":80.08,"psi_e":1.335,"duty":0.792,"regime":"tension_cap_II"},{"v":10.0,"p_elec":121.8,"psi_e":2.03,"duty":0.714,"regime":"tension_cap_II"},{"v":12.0,"p_elec":152.67,"psi_e":2.544,"duty":0.637,"regime":"tension_cap_II"},{"v":15.0,"p_elec":179.76,"psi_e":2.996,"duty":0.547,"regime":"tension_cap_II"}]},"aep":{"s6_falcon_r1":{"6":185.2,"8":392.9,"10":609.8},"s6_pn14_r1":{"6":219.9,"8":464.9,"10":720.3},"classI_100N":{"6":0.4,"8":0.6,"10":0.7},"classI_324N":{"6":1.3,"8":2.2,"10":2.7},"classI_1000N":{"6":4.7,"8":7.7,"10":9.9},"classI_3000N":{"6":15.6,"8":26.2,"10":34.0},"classI_10000N":{"6":56.4,"8":96.4,"10":127.3},"classI_20000N":{"6":116.6,"8":201.5,"10":267.7},"classI_35000N":{"6":208.7,"8":362.9,"10":484.6},"classI_42000N":{"6":252.0,"8":439.2,"10":587.2},"classI_60000N":{"6":364.1,"8":636.8,"10":853.6},"classI_100000N":{"6":616.4,"8":1079.1,"10":1447.9},"classI_200000N":{"6":1253.6,"8":2187.0,"10":2929.3},"s6_falcon_r2":{"6":165.5,"8":350.3,"10":543.3},"s6_pn14_r2":{"6":194.3,"8":410.4,"10":635.6},"s6_falcon_r3":{"6":162.2,"8":342.9,"10":531.6},"s6_pn14_r3":{"6":184.0,"8":388.2,"10":601.0},"s6_falcon_r4":{"6":159.0,"8":336.5,"10":522.2},"s6_pn14_r4":{"6":177.6,"8":375.1,"10":581.0}},"meta":{"ktd_commit":"8bedc955","falcon_t_kN":34.335,"pn14_t_kN":60.0}};
+
+const state = {
+  rig: "falcon",
+  n: 1,
+  wake: "base85",
+  wind: 10.0,
+  playing: true,
+  windDir: 1,
+  t: 0,
+  rotorAngle: 0,
+  yoyoPhase: 0,
+  waveHistYy: [],
+  waveHistKt: [],
+};
+
+function interpCurve(arr, v, fields) {
+  if (v <= arr[0].v) return { ...arr[0] };
+  if (v >= arr[arr.length - 1].v) return { ...arr[arr.length - 1] };
+  for (let i = 0; i < arr.length - 1; i++) {
+    const a = arr[i], b = arr[i + 1];
+    if (v >= a.v && v <= b.v) {
+      const f = (v - a.v) / (b.v - a.v);
+      const out = { ...a, v };
+      for (const k of fields) out[k] = a[k] + f * (b[k] - a[k]);
+      return out;
+    }
+  }
+  return { ...arr[0] };
+}
+
+const KT_FIELDS = ["p_elec", "p_mech", "psi_e", "omega", "v_tip", "tsr", "fos_teth", "fos_ring", "tau_rat", "twist", "m_net", "clear", "winch_kN"];
+const YY_FIELDS = ["p_elec", "psi_e", "duty"];
+
+function currentMetrics() {
+  const arrKt = DATA.kt[state.rig][String(state.n)];
+  const arrYy = DATA.yoyo[state.rig];
+  const wm = DATA.wake_mult[state.rig][String(state.n)][state.wake];
+  const kt = interpCurve(arrKt, state.wind, KT_FIELDS);
+  kt.p_elec *= wm;
+  kt.p_mech *= wm;
+  kt.psi_e *= wm;
+  kt.omega *= Math.cbrt(wm);
+  kt.v_tip *= Math.cbrt(wm);
+  const yy = interpCurve(arrYy, state.wind, YY_FIELDS);
+  const ratio = kt.psi_e / Math.max(yy.psi_e, 1e-6);
+  const aepKeyKt = `s6_${state.rig}_r${state.n}`;
+  const aepKeyYy = state.rig === "falcon" ? "classI_35000N" : "classI_60000N";
+  const aep8Kt = (DATA.aep[aepKeyKt]?.["8"] || 0) * wm;
+  const aep8Yy = DATA.aep[aepKeyYy]?.["8"] || 1;
+  return { kt, yy, ratio, wm, aep8Kt, aep8Yy };
+}
+
+// Wire controls
+const playBtn = document.getElementById("playBtn");
+const windSlider = document.getElementById("windSlider");
+const windVal = document.getElementById("windVal");
+
+playBtn.addEventListener("click", () => {
+  state.playing = !state.playing;
+  playBtn.textContent = state.playing ? "⏸ Pause" : "▶ Play";
+  playBtn.classList.toggle("paused", !state.playing);
+});
+windSlider.addEventListener("input", (e) => {
+  state.wind = parseFloat(e.target.value);
+  state.playing = false;
+  playBtn.textContent = "▶ Play";
+  playBtn.classList.add("paused");
+});
+function bindGroup(id, key, isInt = false) {
+  const el = document.getElementById(id);
+  el.querySelectorAll("button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      el.querySelectorAll("button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const raw = btn.dataset[key];
+      state[key] = isInt ? parseInt(raw, 10) : raw;
+    });
+  });
+}
+bindGroup("rigGrp", "rig");
+bindGroup("nGrp", "n", true);
+bindGroup("wakeGrp", "wake");
+
+// Rock-solid HiDPI canvas sizing (fixed CSS height via data-h -> zero reflow loops!)
+function prepCanvas(canvas) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(260, Math.floor(canvas.clientWidth || 420));
+  const h = parseInt(canvas.dataset.h, 10);
+  const targetW = Math.round(w * dpr);
+  const targetH = Math.round(h * dpr);
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+function getThemeColors() {
+  const cs = getComputedStyle(document.body);
+  return {
+    fg: cs.getPropertyValue("--fg").trim() || "#0f172a",
+    muted: cs.getPropertyValue("--muted").trim() || "#475569",
+    bdr: cs.getPropertyValue("--bdr").trim() || "#cbd5e1",
+  };
+}
+
+function drawPhysics(m) {
+  const { ctx, w, h } = prepCanvas(document.getElementById("physCanvas"));
+  const th = getThemeColors();
+  ctx.clearRect(0, 0, w, h);
+
+  const midY = h * 0.43;
+  // Divider between Mode A (top) & Mode B (bottom)
+  ctx.strokeStyle = th.bdr;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(8, midY); ctx.lineTo(w - 8, midY); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // === TOP ZONE: YO-YO CLASS DEVICE (pulsed cycle) ===
+  const gndA = midY - 22;
+  ctx.strokeStyle = th.muted; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(14, gndA); ctx.lineTo(w - 14, gndA); ctx.stroke();
+
+  const drumX = 46, drumY = gndA - 10;
+  const duty = m.yy.duty;
+  const inTraction = state.yoyoPhase < duty;
+  const ph = inTraction ? (state.yoyoPhase / duty) : ((state.yoyoPhase - duty) / Math.max(1 - duty, 0.05));
+
+  // Kite position: traction figure-8 reel-out vs smooth upper return reel-in
+  let kx, ky;
+  if (inTraction) {
+    const rFrac = 0.35 + 0.55 * ph;
+    const baseX = drumX + rFrac * (w - 115);
+    const baseY = gndA - 26 - rFrac * (midY - 76);
+    const ang = ph * Math.PI * 4;
+    kx = baseX + Math.sin(ang) * 18;
+    ky = baseY + Math.sin(2 * ang) * 11;
+  } else {
+    const rFrac = 0.90 - 0.55 * ph;
+    kx = drumX + rFrac * (w - 115);
+    ky = gndA - 48 - rFrac * (midY - 82) - Math.sin(ph * Math.PI) * 14;
+  }
+
+  // Tether line
+  ctx.strokeStyle = inTraction ? "#D55E00" : "#94a3b8";
+  ctx.lineWidth = inTraction ? 2.6 : 1.5;
+  if (!inTraction) ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(drumX, drumY); ctx.lineTo(kx, ky); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Drum spinning
+  ctx.fillStyle = th.fg;
+  ctx.beginPath(); ctx.arc(drumX, drumY, 10, 0, Math.PI * 2); ctx.fill();
+  const drumAng = inTraction ? state.t * 5.0 : -state.t * 8.0;
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(drumX - Math.cos(drumAng) * 7, drumY - Math.sin(drumAng) * 7);
+  ctx.lineTo(drumX + Math.cos(drumAng) * 7, drumY + Math.sin(drumAng) * 7);
+  ctx.stroke();
+
+  // Kite marker
+  ctx.fillStyle = inTraction ? "#D55E00" : "#64748b";
+  ctx.beginPath();
+  ctx.moveTo(kx, ky - 7); ctx.lineTo(kx + 8, ky + 5); ctx.lineTo(kx - 8, ky + 5); ctx.closePath();
+  ctx.fill();
+
+  // Instantaneous yo-yo power sample (pulsed!)
+  const pYyInst = inTraction ? (m.yy.p_elec / Math.max(duty, 0.25)) * 1.12 : -m.yy.p_elec * 0.18;
+  state.waveHistYy.push(pYyInst);
+  state.waveHistKt.push(m.kt.p_elec);
+  const maxHist = 115;
+  if (state.waveHistYy.length > maxHist) { state.waveHistYy.shift(); state.waveHistKt.shift(); }
+
+  ctx.fillStyle = th.fg; ctx.font = "bold 11px sans-serif";
+  ctx.fillText("Yo-Yo Class Device (pulsed reel-out / reel-in)", 14, 16);
+  ctx.fillStyle = inTraction ? "#D55E00" : "#64748b";
+  ctx.font = "bold 10.5px sans-serif";
+  ctx.fillText(inTraction ? `REEL-OUT (+${Math.round(pYyInst)} kW inst)` : `REEL-IN (${Math.round(pYyInst)} kW motoring)`, 14, 30);
+
+  // === BOTTOM ZONE: COAXIAL TRPT KITE TURBINE (continuous shaft!) ===
+  const gndB = h - 62;
+  ctx.strokeStyle = th.muted; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(14, gndB); ctx.lineTo(w - 14, gndB); ctx.stroke();
+
+  const ptoX = 46, ptoY = gndB - 8;
+  const skyX = w * 0.49, skyY = gndB - 66;
+  const backX = w * 0.78, backY = gndB;
+
+  // Fixed-tether circling cone (+/- 7.5 deg around theta_lift)
+  const conePhase = state.t * (1.8 + 0.12 * state.wind);
+  const thMean = (m.kt.theta * Math.PI) / 180;
+  const thNow = thMean + ((7.5 * Math.PI) / 180) * Math.sin(conePhase);
+  const Lcone = Math.min(w * 0.28, (skyY - midY - 14) / Math.sin(thMean + 0.14));
+  const k2x = skyX + Lcone * Math.cos(thNow) + 10 * Math.cos(conePhase);
+  const k2y = skyY - Lcone * Math.sin(thNow);
+
+  // Cone wedge tint
+  const thHi = thMean + (7.5 * Math.PI) / 180;
+  const thLo = thMean - (7.5 * Math.PI) / 180;
+  ctx.fillStyle = "rgba(86, 180, 233, 0.15)";
+  ctx.beginPath();
+  ctx.moveTo(skyX, skyY);
+  ctx.lineTo(skyX + Lcone * Math.cos(thLo), skyY - Lcone * Math.sin(thLo));
+  ctx.lineTo(skyX + Lcone * Math.cos(thHi), skyY - Lcone * Math.sin(thHi));
+  ctx.closePath(); ctx.fill();
+
+  // Active-winch backline (taut!)
+  ctx.strokeStyle = "#64748b"; ctx.lineWidth = 1.6; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(skyX, skyY); ctx.lineTo(backX, backY); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Lifting line to circling kite
+  ctx.strokeStyle = "#D55E00"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(skyX, skyY); ctx.lineTo(k2x, k2y); ctx.stroke();
+  ctx.fillStyle = "#D55E00";
+  ctx.beginPath();
+  ctx.moveTo(k2x, k2y - 6); ctx.lineTo(k2x + 7, k2y + 5); ctx.lineTo(k2x - 7, k2y + 5); ctx.closePath();
+  ctx.fill();
+
+  // Helical TRPT tether lines twisting visibly with exact ODE delta_alpha_deg!
+  const dx = skyX - ptoX, dy = skyY - ptoY;
+  const len = Math.hypot(dx, dy);
+  const ux = dx / len, uy = dy / len;
+  const nx = -uy, ny = ux;
+  const twistRad = (m.kt.twist * Math.PI) / 180;
+
+  for (let line = 0; line < 4; line++) {
+    const phi0 = state.rotorAngle + (line * Math.PI) / 2;
+    ctx.strokeStyle = line % 2 === 0 ? "#0f172a" : "#475569";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    const segs = 24;
+    for (let s = 0; s <= segs; s++) {
+      const f = s / segs;
+      const rShaft = 6 + 11 * Math.min(1, f / 0.55);
+      const phi = phi0 - (1 - f) * twistRad * 0.65;
+      const off = rShaft * Math.sin(phi);
+      const px = ptoX + f * dx + off * nx;
+      const py = ptoY + f * dy + off * ny;
+      if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
+  // Draw N active spinning rotors (inboard knuckle rings + outboard blue blades!)
+  const N = state.n;
+  for (let r = 0; r < N; r++) {
+    const f = 0.90 - r * 0.145;
+    const cx = ptoX + f * dx, cy = ptoY + f * dy;
+    const rTip = N === 1 ? 30 : N === 2 ? 25 : N === 3 ? 22 : 19.5;
+    const bladeProj = rTip * Math.cos(state.rotorAngle + r * 0.35);
+    const bladeProj2 = rTip * Math.cos(state.rotorAngle + r * 0.35 + Math.PI / 2);
+    // Blade pair 1 & 2
+    ctx.strokeStyle = "#0072B2"; ctx.lineWidth = 3.2; ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(cx - bladeProj * nx, cy - bladeProj * ny);
+    ctx.lineTo(cx + bladeProj * nx, cy + bladeProj * ny);
+    ctx.stroke();
+    ctx.strokeStyle = "#56B4E9"; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(cx - bladeProj2 * nx, cy - bladeProj2 * ny);
+    ctx.lineTo(cx + bladeProj2 * nx, cy + bladeProj2 * ny);
+    ctx.stroke();
+    // Hub ring core
+    ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  // PTO & Sky Anchor markers
+  ctx.fillStyle = "#0072B2";
+  ctx.fillRect(ptoX - 11, gndB - 14, 22, 14);
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(skyX, skyY, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  ctx.fillStyle = th.fg; ctx.font = "bold 11px sans-serif";
+  ctx.fillText(`Kite Turbine (N=${N} coaxial TRPT, ω=${m.kt.omega.toFixed(2)} rad/s)`, 14, midY + 16);
+  ctx.fillStyle = "#047857"; ctx.font = "bold 10.5px sans-serif";
+  ctx.fillText(`CONTINUOUS (+${m.kt.p_elec.toFixed(1)} kW steady, Δα=${m.kt.twist.toFixed(0)}°)`, 14, midY + 30);
+
+  // === BOTTOM LIVE POWER WAVEFORM STRIP (pulsed orange vs steady blue!) ===
+  const wfY0 = h - 48, wfH = 40;
+  ctx.fillStyle = "rgba(148, 163, 184, 0.08)";
+  ctx.fillRect(14, wfY0, w - 28, wfH);
+  ctx.strokeStyle = th.bdr; ctx.lineWidth = 1;
+  ctx.strokeRect(14, wfY0, w - 28, wfH);
+
+  const pScale = state.rig === "falcon" ? 230 : 320;
+  const zeroY = wfY0 + wfH * 0.80;
+  ctx.strokeStyle = th.muted; ctx.setLineDash([2, 3]);
+  ctx.beginPath(); ctx.moveTo(14, zeroY); ctx.lineTo(w - 14, zeroY); ctx.stroke();
+  ctx.setLineDash([]);
+
+  function plotWave(arr, color, lw) {
+    if (arr.length < 2) return;
+    ctx.strokeStyle = color; ctx.lineWidth = lw;
+    ctx.beginPath();
+    for (let i = 0; i < arr.length; i++) {
+      const px = 16 + (i / (maxHist - 1)) * (w - 32);
+      const py = zeroY - (arr[i] / pScale) * (wfH * 0.72);
+      if (i === 0) ctx.moveTo(px, Math.max(wfY0 + 2, Math.min(wfY0 + wfH - 2, py)));
+      else ctx.lineTo(px, Math.max(wfY0 + 2, Math.min(wfY0 + wfH - 2, py)));
+    }
+    ctx.stroke();
+  }
+  plotWave(state.waveHistYy, "#D55E00", 1.8);
+  plotWave(state.waveHistKt, "#0072B2", 2.3);
+  ctx.fillStyle = th.muted; ctx.font = "9.5px sans-serif";
+  ctx.fillText("Live output trace: pulsed yo-yo (orange) vs continuous kite turbine (blue)", 18, wfY0 + 10);
+}
+
+function drawCurves(m) {
+  const { ctx, w, h } = prepCanvas(document.getElementById("curveCanvas"));
+  const th = getThemeColors();
+  ctx.clearRect(0, 0, w, h);
+
+  const pad = { l: 42, r: 16, t: 14, b: 28 };
+  const pw = w - pad.l - pad.r;
+  const ph = h - pad.t - pad.b;
+  const maxP = state.rig === "falcon" ? 205 : 245;
+
+  const xOf = v => pad.l + ((v - 4) / 11) * pw;
+  const yOf = p => pad.t + ph - (Math.min(p, maxP) / maxP) * ph;
+
+  // Grid & ticks
+  ctx.strokeStyle = th.bdr; ctx.lineWidth = 0.7;
+  ctx.fillStyle = th.muted; ctx.font = "10px sans-serif";
+  for (let p = 0; p <= maxP; p += 50) {
+    const y = yOf(p);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.textAlign = "right";
+    ctx.fillText(`${p}`, pad.l - 5, y + 3.5);
+  }
+  for (let v = 4; v <= 15; v += 2) {
+    const x = xOf(v);
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.fillText(`${v}`, x, h - 10);
+  }
+  ctx.textAlign = "center";
+  ctx.fillText("Wind speed V [m/s]", pad.l + pw / 2, h - 1);
+  ctx.save(); ctx.translate(11, pad.t + ph / 2); ctx.rotate(-Math.PI / 2);
+  ctx.fillText("P_elec [kW]", 0, 0); ctx.restore();
+
+  // Current wind vertical tracker line
+  const xv = xOf(state.wind);
+  ctx.strokeStyle = m.ratio >= 1.0 ? "rgba(0,158,115,0.45)" : "rgba(0,114,178,0.35)";
+  ctx.lineWidth = 1.8; ctx.setLineDash([4, 3]);
+  ctx.beginPath(); ctx.moveTo(xv, pad.t); ctx.lineTo(xv, pad.t + ph); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Yo-yo curve
+  const arrYy = DATA.yoyo[state.rig];
+  ctx.strokeStyle = "#D55E00"; ctx.lineWidth = 2.2; ctx.setLineDash([6, 3]);
+  ctx.beginPath();
+  arrYy.forEach((pt, i) => {
+    const x = xOf(pt.v), y = yOf(pt.p_elec);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // Kite turbine curve (scaled by selected wake factor)
+  const arrKt = DATA.kt[state.rig][String(state.n)];
+  const wm = m.wm;
+  ctx.strokeStyle = "#0072B2"; ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  arrKt.forEach((pt, i) => {
+    const x = xOf(pt.v), y = yOf(pt.p_elec * wm);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Glowing live cursors
+  function drawDot(x, y, col) {
+    ctx.fillStyle = col; ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  drawDot(xv, yOf(m.yy.p_elec), "#D55E00");
+  drawDot(xv, yOf(m.kt.p_elec), m.ratio >= 1.0 ? "#009E73" : "#0072B2");
+
+  // Legend
+  ctx.textAlign = "left"; ctx.font = "bold 10px sans-serif";
+  ctx.fillStyle = "#0072B2"; ctx.fillText(`— Kite turbine N=${state.n}`, pad.l + 8, pad.t + 14);
+  ctx.fillStyle = "#D55E00"; ctx.fillText("- - Yo-yo Class I", pad.l + 8, pad.t + 27);
+}
+
+function updateDom(m) {
+  windVal.textContent = `${state.wind.toFixed(1)} m/s`;
+  windSlider.value = state.wind.toFixed(2);
+
+  document.getElementById("kPe").textContent = `${m.kt.p_elec.toFixed(1)} kW`;
+  document.getElementById("kPsi").textContent = `${m.kt.psi_e.toFixed(2)} W/N`;
+  document.getElementById("kYy").textContent = `${m.yy.p_elec.toFixed(1)} kW`;
+  document.getElementById("kYyPsi").textContent = `${m.yy.psi_e.toFixed(2)} W/N`;
+  document.getElementById("kMass").textContent = `${Math.round(m.kt.m_net).toLocaleString()} kg`;
+  document.getElementById("kTwist").textContent = `Δα = ${m.kt.twist.toFixed(1)}°`;
+  document.getElementById("kAep").textContent = `${Math.round(m.aep8Kt)} MWh/yr`;
+  document.getElementById("kAepPct").textContent = `${Math.round(100 * m.aep8Kt / m.aep8Yy)}% of yo-yo`;
+
+  const rb = document.getElementById("ratioBadge");
+  rb.textContent = `ψ_T ratio: ${m.ratio.toFixed(2)}×` + (m.ratio >= 1.0 ? " (KT leads)" : " (Yo-yo leads)");
+  rb.className = "badge " + (m.ratio >= 1.0 ? "badge-kt" : "badge-yy");
+
+  const pb = document.getElementById("phaseBadge");
+  pb.textContent = `FoS_teth ${m.kt.fos_teth.toFixed(2)} · 0 slack`;
+
+  // Live bars
+  document.getElementById("bTipTxt").textContent = `${m.kt.v_tip.toFixed(1)} m/s`;
+  document.getElementById("bTip").style.width = `${Math.min(100, (m.kt.v_tip / 72) * 100)}%`;
+  document.getElementById("bTip").style.background = m.kt.v_tip > 68 ? "#E69F00" : "#0072B2";
+
+  document.getElementById("bFosTxt").textContent = `${m.kt.fos_teth.toFixed(2)}`;
+  document.getElementById("bFos").style.width = `${Math.min(100, (m.kt.fos_teth / 5.5) * 100)}%`;
+  document.getElementById("bFos").style.background = m.kt.fos_teth < 2.2 ? "#D55E00" : "#009E73";
+
+  document.getElementById("bTauTxt").textContent = `${m.kt.tau_rat.toFixed(3)}`;
+  document.getElementById("bTau").style.width = `${Math.min(100, (m.kt.tau_rat / 0.67) * 100)}%`;
+
+  document.getElementById("bOmTxt").textContent = `${m.kt.omega.toFixed(2)} rad/s · ${m.kt.clear.toFixed(1)} m`;
+  document.getElementById("bOm").style.width = `${Math.min(100, (m.kt.omega / 6.5) * 100)}%`;
+}
+
+let lastTs = performance.now();
+function tick(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  state.t += dt;
+
+  if (state.playing) {
+    state.wind += state.windDir * dt * 0.55;
+    if (state.wind >= 15.0) { state.wind = 15.0; state.windDir = -1; }
+    if (state.wind <= 4.0)  { state.wind = 4.0;  state.windDir = 1; }
+  }
+
+  const m = currentMetrics();
+  state.rotorAngle += m.kt.omega * dt * 1.35;
+  state.yoyoPhase = (state.yoyoPhase + dt * 0.16) % 1.0;
+
+  updateDom(m);
+  drawPhysics(m);
+  drawCurves(m);
+  requestAnimationFrame(tick);
+}
+window.addEventListener("resize", () => {
+  const m = currentMetrics();
+  drawPhysics(m);
+  drawCurves(m);
+});
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
